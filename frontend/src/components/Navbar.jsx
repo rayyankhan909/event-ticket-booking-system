@@ -13,10 +13,18 @@ export default function Navbar() {
     navigate("/login");
   };
 
+  const navigateToSection = (sectionId) => {
+    setMenuOpen(false);
+    navigate("/", { state: { scrollTo: sectionId } });
+  };
+
   const navLinkClass = ({ isActive }) =>
     `rounded-lg px-3 py-2 text-sm font-medium transition ${
       isActive ? "bg-indigo-50 text-indigo-700" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
     }`;
+
+  const navBtnClass =
+    "rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900";
 
   return (
     <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
@@ -41,11 +49,22 @@ export default function Navbar() {
           <NavLink to="/" className={navLinkClass}>
             Home
           </NavLink>
+          <button
+            type="button"
+            onClick={() => navigateToSection("explore-events")}
+            className={navBtnClass}
+          >
+            Explore Events
+          </button>
+          <button
+            type="button"
+            onClick={() => navigateToSection("calendar-section")}
+            className={navBtnClass}
+          >
+            Calendar
+          </button>
           {isAuthenticated ? (
             <>
-              <NavLink to="/events" className={navLinkClass}>
-                Explore Events
-              </NavLink>
               <NavLink to="/my-bookings" className={navLinkClass}>
                 My Bookings
               </NavLink>
@@ -88,11 +107,22 @@ export default function Navbar() {
           <NavLink to="/" className={navLinkClass} onClick={() => setMenuOpen(false)}>
             Home
           </NavLink>
+          <button
+            type="button"
+            onClick={() => navigateToSection("explore-events")}
+            className={`${navBtnClass} text-left`}
+          >
+            Explore Events
+          </button>
+          <button
+            type="button"
+            onClick={() => navigateToSection("calendar-section")}
+            className={`${navBtnClass} text-left`}
+          >
+            Calendar
+          </button>
           {isAuthenticated ? (
             <>
-              <NavLink to="/events" className={navLinkClass} onClick={() => setMenuOpen(false)}>
-                Explore Events
-              </NavLink>
               <NavLink to="/my-bookings" className={navLinkClass} onClick={() => setMenuOpen(false)}>
                 My Bookings
               </NavLink>

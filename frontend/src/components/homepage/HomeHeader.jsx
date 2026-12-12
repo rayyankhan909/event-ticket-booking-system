@@ -22,8 +22,11 @@ export default function HomeHeader({
   onCityChange,
   language,
   onToggleLanguage,
+  onExploreEvents,
   onOpenCalendar,
   onFilterOffers,
+  onScrollCorporate,
+  onScrollMobileApp,
 }) {
   const { isAuthenticated, isAdmin, user, logout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -119,18 +122,18 @@ export default function HomeHeader({
               {language === "EN" ? "EN / हिं" : "हिं / EN"}
             </button>
 
-            <Link to="/events" className="hover:text-violet-700">
+            <button type="button" onClick={onExploreEvents} className="hover:text-violet-700">
               Explore Events
-            </Link>
+            </button>
             <button type="button" onClick={onOpenCalendar} className="hover:text-violet-700">
               Calendar
             </button>
             <button type="button" onClick={onFilterOffers} className="hover:text-violet-700">
               Offers
             </button>
-            <a href="#why-onshow" className="hover:text-violet-700">
+            <button type="button" onClick={onScrollCorporate} className="hover:text-violet-700">
               Corporate
-            </a>
+            </button>
             <Link
               to={isAdmin ? "/admin" : "/login"}
               className="hover:text-violet-700"
@@ -171,13 +174,14 @@ export default function HomeHeader({
               </Link>
             )}
 
-            <a
-              href="#mobile-app"
-              className="leading-tight text-[11px] font-semibold text-slate-600 hover:text-violet-700"
+            <button
+              type="button"
+              onClick={onScrollMobileApp}
+              className="leading-tight text-left text-[11px] font-semibold text-slate-600 hover:text-violet-700"
             >
               <span className="block text-[9px] font-normal text-slate-400">Download</span>
               Mobile App
-            </a>
+            </button>
           </div>
 
           <button
@@ -212,9 +216,16 @@ export default function HomeHeader({
                 {language === "EN" ? "EN / हिं" : "हिं / EN"}
               </button>
             </div>
-            <Link to="/events" onClick={() => setMobileMenuOpen(false)} className="py-1">
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                onExploreEvents();
+              }}
+              className="py-1 text-left"
+            >
               Explore Events
-            </Link>
+            </button>
             <button
               type="button"
               onClick={() => {
@@ -224,6 +235,26 @@ export default function HomeHeader({
               className="py-1 text-left"
             >
               Calendar
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                onFilterOffers();
+              }}
+              className="py-1 text-left"
+            >
+              Offers
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                onScrollCorporate();
+              }}
+              className="py-1 text-left"
+            >
+              Corporate
             </button>
             {isAuthenticated ? (
               <>

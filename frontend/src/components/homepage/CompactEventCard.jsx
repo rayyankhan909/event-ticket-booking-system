@@ -13,7 +13,15 @@ export default function CompactEventCard({ event, showPrice = false }) {
       <div
         className={`relative flex h-16 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-gradient-to-br ${theme.bg} text-[10px] font-bold uppercase text-white/90`}
       >
-        <span className="px-1 text-center leading-tight">{event.category}</span>
+        <img
+          src={theme.image}
+          alt={event.name}
+          className="absolute inset-0 h-full w-full object-cover"
+          onError={(e) => {
+            e.currentTarget.style.display = "none";
+          }}
+        />
+        <span className="relative z-10 px-1 text-center leading-tight">{event.category}</span>
       </div>
       <div className="min-w-0 flex-1">
         <h3 className="truncate text-xs font-bold text-slate-900 sm:text-sm">{event.name}</h3>

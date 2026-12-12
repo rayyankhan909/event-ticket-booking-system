@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { extractErrorMessage } from "../api/axiosClient";
 import { eventsApi } from "../api/eventsApi";
 import BookingModal from "../components/BookingModal";
@@ -11,7 +11,8 @@ import HeroBanner from "../components/homepage/HeroBanner";
 import HomeFooter from "../components/homepage/HomeFooter";
 import HomeHeader from "../components/homepage/HomeHeader";
 import { useAuth } from "../context/AuthContext";
-import { DEFAULT_VENUES, EXPLORE_CATEGORIES, TOP_CITIES } from "../utils/eventMedia";
+import { EXPLORE_CATEGORIES, TOP_CITIES, VENUE_DEFAULT_IMAGE } from "../utils/eventMedia";
+import { scrollToSection } from "../utils/scroll";
 
 const WHY_ONSHOW_ITEMS = [
   {
@@ -75,6 +76,7 @@ function WhyIcon({ kind }) {
 export default function HomePage() {
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [allEvents, setAllEvents] = useState([]);
   const [filteredEvents, setFilteredEvents] = useState([]);
@@ -121,6 +123,22 @@ export default function HomePage() {
     loadInitialEvents();
   }, [loadInitialEvents]);
 
+  useEffect(() => {
+    const requestedSection =
+      location.state?.scrollTo || (location.hash ? location.hash.replace("#", "") : "");
+    if (!requestedSection) return;
+
+    if (requestedSection === "calendar-section") {
+      setCalendarOpen(true);
+    }
+
+    const timerId = window.setTimeout(() => {
+      scrollToSection(requestedSection);
+    }, 60);
+
+    return () => window.clearTimeout(timerId);
+  }, [location.state, location.hash]);
+
   const applyFilter = async (params, label, categoryKey = "") => {
     setLoading(true);
     setError("");
@@ -144,6 +162,7 @@ export default function HomePage() {
       return;
     }
     await applyFilter({ q: trimmed }, `Search: "${trimmed}"`);
+    scrollToSection("explore-events");
   };
 
   const handleSelectCategory = async (item) => {
@@ -155,6 +174,7 @@ export default function HomePage() {
     if (item.category) params.category = item.category;
     if (item.q) params.q = item.q;
     await applyFilter(params, `Category: ${item.label || item.title}`, item.key);
+    scrollToSection("explore-events");
   };
 
   const handleCitySelect = async (city) => {
@@ -165,10 +185,12 @@ export default function HomePage() {
     }
     const queryTerm = city === "Delhi NCR" ? "Delhi" : city;
     await applyFilter({ q: queryTerm }, `City: ${city}`);
+    scrollToSection("explore-events");
   };
 
   const handleVenueSelect = async (venueName) => {
     await applyFilter({ venue: venueName }, `Venue: ${venueName}`);
+    scrollToSection("explore-events");
   };
 
   const handleCalendarFilter = async (e) => {
@@ -178,11 +200,12 @@ export default function HomePage() {
       { start_date: calendarStartDate, end_date: calendarEndDate },
       `Calendar: ${calendarStartDate || "Any"} to ${calendarEndDate || "Any"}`
     );
+    scrollToSection("explore-events");
   };
 
   const handleFilterOffers = async () => {
     await applyFilter({ max_price: "999" }, "Offers: ₹999 & under");
-    document.getElementById("trending-section")?.scrollIntoView({ behavior: "smooth" });
+    scrollToSection("explore-events");
   };
 
   const handleClearFilters = async () => {
@@ -238,20 +261,26 @@ export default function HomePage() {
   const calendarPreviewEvents = useMemo(() => allEvents.slice(0, 2), [allEvents]);
 
   const venueCards = useMemo(() => {
-    const uniqueVenues = [];
-    const seen = new Set();
+    const byVenue = new Map();
     for (const evt of allEvents) {
-      if (!seen.has(evt.venue)) {
-        seen.add(evt.venue);
-        uniqueVenues.push({
-          name: evt.venue,
-          subtitle: evt.category,
+      const venueName = (evt.venue || "").trim();
+      if (!venueName) continue;
+      const key = venueName.toLowerCase();
+      if (!byVenue.has(key)) {
+        byVenue.set(key, {
+          name: venueName,
+          count: 1,
+          subtitle: `1 upcoming event (${evt.category})`,
           gradient: "from-indigo-800 to-slate-900",
+          image: VENUE_DEFAULT_IMAGE,
         });
+      } else {
+        const entry = byVenue.get(key);
+        entry.count += 1;
+        entry.subtitle = `${entry.count} upcoming events`;
       }
-      if (uniqueVenues.length === 4) break;
     }
-    return uniqueVenues.length > 0 ? uniqueVenues : DEFAULT_VENUES;
+    return Array.from(byVenue.values());
   }, [allEvents]);
 
   return (
@@ -264,11 +293,14 @@ export default function HomePage() {
         onCityChange={handleCitySelect}
         language={language}
         onToggleLanguage={() => setLanguage((prev) => (prev === "EN" ? "HI" : "EN"))}
+        onExploreEvents={() => scrollToSection("explore-events")}
         onOpenCalendar={() => {
           setCalendarOpen(true);
-          document.getElementById("calendar-section")?.scrollIntoView({ behavior: "smooth" });
+          scrollToSection("calendar-section");
         }}
         onFilterOffers={handleFilterOffers}
+        onScrollCorporate={() => scrollToSection("why-onshow")}
+        onScrollMobileApp={() => scrollToSection("mobile-app")}
       />
 
       <main>
@@ -283,7 +315,7 @@ export default function HomePage() {
           {error && <StatusBanner type="error" message={error} onDismiss={() => setError("")} />}
 
           {/* 3. Trending in India */}
-          <section id="trending-section">
+          <section id="explore-events" className="scroll-mt-28">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-3">
                 <h2 className="text-lg font-bold text-slate-900 sm:text-xl">Trending in India</h2>
@@ -330,7 +362,7 @@ export default function HomePage() {
           </section>
 
           {/* 4. India Event Calendar */}
-          <section id="calendar-section" className="space-y-4">
+          <section id="calendar-section" className="scroll-mt-28 space-y-4">
             <div className="grid gap-4 lg:grid-cols-12">
               <div className="flex flex-col justify-between gap-4 rounded-2xl border border-indigo-100 bg-gradient-to-r from-amber-50 via-purple-50 to-indigo-100 p-5 sm:flex-row sm:items-center lg:col-span-6">
                 <div>
@@ -455,6 +487,14 @@ export default function HomePage() {
                   }
                   className={`group relative flex h-24 items-end overflow-hidden rounded-xl bg-gradient-to-br ${cat.gradient} p-3 text-left text-white shadow-sm transition hover:scale-[1.02] hover:shadow-md`}
                 >
+                  <img
+                    src={cat.image}
+                    alt={cat.title}
+                    className="absolute inset-0 h-full w-full object-cover"
+                    onError={(e) => {
+                      e.currentTarget.style.display = "none";
+                    }}
+                  />
                   <div className="absolute inset-0 bg-black/25 transition group-hover:bg-black/15" />
                   <span className="relative z-10 text-xs font-bold leading-snug">{cat.title}</span>
                 </button>
@@ -463,7 +503,7 @@ export default function HomePage() {
           </section>
 
           {/* 7. Top Cities */}
-          <section>
+          <section id="top-cities" className="scroll-mt-28">
             <h2 className="mb-4 text-lg font-bold text-slate-900 sm:text-xl">Top Cities</h2>
             <div className="grid grid-cols-4 gap-4 sm:grid-cols-8">
               {TOP_CITIES.map((city) => {
@@ -480,6 +520,14 @@ export default function HomePage() {
                         isSelected ? "ring-3 ring-violet-600 ring-offset-2" : ""
                       }`}
                     >
+                      <img
+                        src={city.image}
+                        alt={city.name}
+                        className="absolute inset-0 h-full w-full object-cover"
+                        onError={(e) => {
+                          e.currentTarget.style.display = "none";
+                        }}
+                      />
                       <span className="absolute inset-0 bg-black/30" />
                       <span className="relative z-10 px-1">{city.name}</span>
                     </span>
@@ -536,7 +584,7 @@ export default function HomePage() {
           </section>
 
           {/* 10. Mobile App Promotion */}
-          <section id="mobile-app">
+          <section id="mobile-app" className="scroll-mt-28">
             <div className="relative overflow-hidden rounded-2xl border border-indigo-100 bg-gradient-to-r from-amber-50 via-purple-50 to-indigo-100 px-6 py-8 sm:px-10">
               <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
                 <div className="max-w-lg">
@@ -581,7 +629,7 @@ export default function HomePage() {
           </section>
 
           {/* 11. Why ONSHOW */}
-          <section id="why-onshow">
+          <section id="why-onshow" className="scroll-mt-28">
             <h2 className="mb-5 text-lg font-bold text-slate-900 sm:text-xl">Why ONSHOW</h2>
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
               {WHY_ONSHOW_ITEMS.map((item) => (
@@ -601,34 +649,48 @@ export default function HomePage() {
           </section>
 
           {/* 12. Browse Events by Venue */}
-          <section>
+          <section id="venues-section" className="scroll-mt-28">
             <h2 className="mb-4 text-lg font-bold text-slate-900 sm:text-xl">
               Browse Events by Venue
             </h2>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {venueCards.map((venue) => (
-                <button
-                  key={venue.name}
-                  type="button"
-                  onClick={() => handleVenueSelect(venue.name)}
-                  className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-2.5 text-left shadow-sm transition hover:border-violet-300 hover:shadow-md"
-                >
-                  <span
-                    className={`flex h-12 w-16 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br ${venue.gradient} text-[10px] font-bold uppercase text-white`}
+            {venueCards.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-500">
+                No event venues available yet.
+              </p>
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {venueCards.map((venue) => (
+                  <button
+                    key={venue.name}
+                    type="button"
+                    onClick={() => handleVenueSelect(venue.name)}
+                    className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-2.5 text-left shadow-sm transition hover:border-violet-300 hover:shadow-md"
                   >
-                    Venue
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block truncate text-xs font-bold text-slate-900">
-                      {venue.name}
+                    <span
+                      className={`relative flex h-12 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-gradient-to-br ${venue.gradient} text-[10px] font-bold uppercase text-white`}
+                    >
+                      <img
+                        src={venue.image}
+                        alt={venue.name}
+                        className="absolute inset-0 h-full w-full object-cover"
+                        onError={(e) => {
+                          e.currentTarget.style.display = "none";
+                        }}
+                      />
+                      <span className="relative z-10">Venue</span>
                     </span>
-                    <span className="block truncate text-[11px] capitalize text-slate-500">
-                      {venue.subtitle}
+                    <span className="min-w-0">
+                      <span className="block truncate text-xs font-bold text-slate-900">
+                        {venue.name}
+                      </span>
+                      <span className="block truncate text-[11px] text-slate-500">
+                        {venue.subtitle}
+                      </span>
                     </span>
-                  </span>
-                </button>
-              ))}
-            </div>
+                  </button>
+                ))}
+              </div>
+            )}
           </section>
         </div>
       </main>

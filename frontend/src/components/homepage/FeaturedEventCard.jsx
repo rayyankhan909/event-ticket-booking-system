@@ -14,25 +14,28 @@ export default function FeaturedEventCard({ event, onBook }) {
 
   return (
     <article className="group flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition hover:shadow-md">
-      <Link to={`/events/${event.id}`} className="relative block h-36 overflow-hidden">
-        <div
-          className={`flex h-full w-full items-end bg-gradient-to-br ${theme.bg} p-3 transition duration-300 group-hover:scale-105`}
-        >
-          <div
-            className="pointer-events-none absolute inset-0 opacity-60"
-            style={{
-              background: `radial-gradient(circle at 70% 30%, ${theme.glow}55, transparent 55%), radial-gradient(circle at 25% 75%, ${theme.accent}40, transparent 50%)`,
-            }}
-          />
-          <span className="relative z-10 text-xs font-semibold uppercase tracking-wider text-white/80">
+      <Link
+        to={`/events/${event.id}`}
+        className={`relative block h-36 overflow-hidden bg-gradient-to-br ${theme.bg}`}
+      >
+        <img
+          src={theme.image}
+          alt={event.name}
+          className="absolute inset-0 h-full w-full object-cover transition duration-300 group-hover:scale-105"
+          onError={(e) => {
+            e.currentTarget.style.display = "none";
+          }}
+        />
+        <div className="relative z-10 flex h-full w-full items-end p-3">
+          <span className="text-xs font-semibold uppercase tracking-wider text-white/85">
             {event.event_code}
           </span>
         </div>
 
-        <span className="absolute left-2.5 top-2.5 rounded-full bg-slate-950/75 px-2.5 py-0.5 text-[10px] font-semibold capitalize text-white backdrop-blur-xs">
+        <span className="absolute left-2.5 top-2.5 z-10 rounded-full bg-slate-950/75 px-2.5 py-0.5 text-[10px] font-semibold capitalize text-white backdrop-blur-xs">
           {theme.label}
         </span>
-        <span className="absolute right-2.5 top-2.5 rounded-full bg-slate-950/75 px-2 py-0.5 text-[10px] font-semibold text-amber-300 backdrop-blur-xs">
+        <span className="absolute right-2.5 top-2.5 z-10 rounded-full bg-slate-950/75 px-2 py-0.5 text-[10px] font-semibold text-amber-300 backdrop-blur-xs">
           &#9733; {event.available_seats} seats
         </span>
       </Link>

@@ -7,6 +7,7 @@ import { authApi } from "../api/authApi";
 import { bookingsApi } from "../api/bookingsApi";
 import { eventsApi } from "../api/eventsApi";
 import { AuthProvider } from "../context/AuthContext";
+import { AppRoutes } from "../App";
 import HomePage from "../pages/HomePage";
 
 vi.mock("../api/authApi", () => ({
@@ -68,6 +69,7 @@ describe("OnShow Homepage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
+    window.scrollTo = vi.fn();
   });
 
   it("renders all reference sections in order and displays real backend events and footer credit", async () => {
@@ -191,6 +193,126 @@ describe("OnShow Homepage", () => {
     await waitFor(() => {
       expect(bookingsApi.bookTickets).toHaveBeenCalledWith(1, 2);
       expect(screen.getByText(/booking confirmed/i)).toBeInTheDocument();
+    });
+  });
+
+  it("renders valid local image assets for hero, events, categories, cities, and venues", async () => {
+    eventsApi.listPublic.mockResolvedValueOnce(SAMPLE_EVENTS);
+
+    render(
+      <MemoryRouter initialEntries={["/"]}>
+        <AuthProvider>
+          <HomePage />
+        </AuthProvider>
+      </MemoryRouter>
+    );
+
+    expect(await screen.findAllByText("Arijit Singh Live in Mumbai")).not.toHaveLength(0);
+
+    const images = screen.getAllByRole("img");
+    expect(images.length).toBeGreaterThan(5);
+    for (const img of images) {
+      expect(img.getAttribute("src")).toMatch(/^\/images\/.+\.svg$/);
+    }
+  });
+
+  it("smooth-scrolls to homepage sections for every navbar item and from other pages", async () => {
+    const user = userEvent.setup();
+    const scrollToSpy = vi.fn();
+    window.scrollTo = scrollToSpy;
+    eventsApi.listPublic.mockResolvedValue(SAMPLE_EVENTS);
+
+    render(
+      <MemoryRouter initialEntries={["/"]}>
+        <AuthProvider>
+          <AppRoutes />
+        </AuthProvider>
+      </MemoryRouter>
+    );
+
+    expect(await screen.findAllByText("Arijit Singh Live in Mumbai")).not.toHaveLength(0);
+
+    await user.click(screen.getByRole("button", { name: /^explore events$/i }));
+    expect(document.getElementById("explore-events")).toBeInTheDocument();
+    expect(scrollToSpy).toHaveBeenCalled();
+
+    scrollToSpy.mockClear();
+    await user.click(screen.getByRole("button", { name: /^calendar$/i }));
+    expect(screen.getByLabelText(/calendar start date/i)).toBeInTheDocument();
+    expect(scrollToSpy).toHaveBeenCalled();
+
+    scrollToSpy.mockClear();
+    await user.click(screen.getByRole("button", { name: /^offers$/i }));
+    await waitFor(() => {
+      expect(eventsApi.listPublic).toHaveBeenCalledWith(expect.objectContaining({ max_price: "999" }));
+    });
+    expect(scrollToSpy).toHaveBeenCalled();
+
+    scrollToSpy.mockClear();
+    await user.click(screen.getByRole("button", { name: /^corporate$/i }));
+    expect(scrollToSpy).toHaveBeenCalled();
+
+    scrollToSpy.mockClear();
+    await user.click(screen.getByRole("button", { name: /download mobile app/i }));
+    expect(scrollToSpy).toHaveBeenCalled();
+
+    // Cross-page navigation from /login via Navbar
+    scrollToSpy.mockClear();
+    await user.click(screen.getByRole("link", { name: /sign in \/ register/i }));
+    expect(await screen.findByRole("heading", { name: /welcome back/i })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /^calendar$/i }));
+    expect(await screen.findByRole("heading", { name: /live the moments/i })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(scrollToSpy).toHaveBeenCalled();
+    });
+  });
+
+  it("displays all distinct venues from PostgreSQL without caps or fake fallback venues", async () => {
+    const user = userEvent.setup();
+    window.scrollTo = vi.fn();
+
+    // Case 1: 1 distinct venue in DB -> only 1 venue displayed (no fake JLN/NSIC fallback)
+    eventsApi.listPublic.mockResolvedValueOnce([SAMPLE_EVENTS[0]]);
+    const { unmount } = render(
+      <MemoryRouter initialEntries={["/"]}>
+        <AuthProvider>
+          <HomePage />
+        </AuthProvider>
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByRole("button", { name: /dy patil stadium, mumbai/i })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /nsic grounds/i })).not.toBeInTheDocument();
+    unmount();
+
+    // Case 2: 5 distinct venues in DB -> all 5 displayed (no 4-item cap)
+    const fiveVenues = [
+      { ...SAMPLE_EVENTS[0], id: 11, venue: "Venue Alpha, Delhi" },
+      { ...SAMPLE_EVENTS[0], id: 12, venue: "Venue Beta, Mumbai" },
+      { ...SAMPLE_EVENTS[0], id: 13, venue: "Venue Gamma, Bengaluru" },
+      { ...SAMPLE_EVENTS[0], id: 14, venue: "Venue Delta, Pune" },
+      { ...SAMPLE_EVENTS[0], id: 15, venue: "Venue Epsilon, Goa" },
+    ];
+    eventsApi.listPublic.mockResolvedValueOnce(fiveVenues).mockResolvedValueOnce([fiveVenues[4]]);
+
+    render(
+      <MemoryRouter initialEntries={["/"]}>
+        <AuthProvider>
+          <HomePage />
+        </AuthProvider>
+      </MemoryRouter>
+    );
+
+    for (const v of fiveVenues) {
+      expect(await screen.findByRole("button", { name: new RegExp(v.venue, "i") })).toBeInTheDocument();
+    }
+
+    await user.click(screen.getByRole("button", { name: /venue epsilon, goa/i }));
+    await waitFor(() => {
+      expect(eventsApi.listPublic).toHaveBeenCalledWith(
+        expect.objectContaining({ venue: "Venue Epsilon, Goa" })
+      );
     });
   });
 });

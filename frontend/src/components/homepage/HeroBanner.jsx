@@ -1,3 +1,5 @@
+import { HERO_IMAGE } from "../../utils/eventMedia";
+
 const CATEGORY_NAV_ITEMS = [
   { key: "concert", label: "Concerts", category: "concert", q: "" },
   { key: "standup", label: "Stand-up", category: "theatre", q: "" },
@@ -76,25 +78,14 @@ export default function HeroBanner({ activeCategoryKey, onSelectCategory, langua
   return (
     <section className="relative">
       <div className="relative overflow-hidden bg-gradient-to-r from-[#0e0a24] via-[#2b1055] to-[#1a0b2e] pb-16 pt-12 text-center text-white sm:pb-20 sm:pt-16">
-        <div
-          className="pointer-events-none absolute inset-0 opacity-75"
-          style={{
-            background:
-              "radial-gradient(circle at 20% 45%, rgba(99, 102, 241, 0.45), transparent 45%), radial-gradient(circle at 78% 35%, rgba(249, 115, 22, 0.5), transparent 42%), radial-gradient(circle at 50% 60%, rgba(168, 85, 247, 0.35), transparent 55%)",
+        <img
+          src={HERO_IMAGE}
+          alt="Live concert stage atmosphere"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+          onError={(e) => {
+            e.currentTarget.style.display = "none";
           }}
         />
-        {/* Stage & crowd silhouette SVG */}
-        <svg
-          viewBox="0 0 1440 160"
-          className="pointer-events-none absolute bottom-0 left-0 w-full text-black/45"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-        >
-          <path
-            fill="currentColor"
-            d="M0,120 Q40,85 75,125 Q110,95 145,130 Q180,75 215,120 Q260,90 300,128 Q350,80 390,125 Q440,95 480,130 Q540,85 590,125 Q640,95 690,132 Q740,80 790,122 Q840,95 890,128 Q940,85 995,125 Q1050,90 1100,130 Q1160,70 1210,120 Q1260,95 1310,128 Q1370,85 1440,120 L1440,160 L0,160 Z"
-          />
-        </svg>
 
         <div className="relative z-10 mx-auto max-w-4xl px-4">
           <h1 className="text-3xl font-extrabold tracking-tight drop-shadow sm:text-5xl">

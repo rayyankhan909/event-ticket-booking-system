@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { scrollToSection } from "../../utils/scroll";
 
 export default function HomeFooter({ onSelectCategory, onSelectCity }) {
   return (
@@ -120,9 +121,13 @@ export default function HomeFooter({ onSelectCategory, onSelectCity }) {
             <h3 className="text-xs font-bold uppercase tracking-wide text-slate-900">Company</h3>
             <ul className="mt-3 space-y-1.5 text-xs">
               <li>
-                <a href="#why-onshow" className="hover:text-violet-700">
+                <button
+                  type="button"
+                  onClick={() => scrollToSection("why-onshow")}
+                  className="hover:text-violet-700"
+                >
                   About Us
-                </a>
+                </button>
               </li>
               <li>
                 <Link to="/events" className="hover:text-violet-700">
@@ -153,9 +158,13 @@ export default function HomeFooter({ onSelectCategory, onSelectCity }) {
                 </a>
               </li>
               <li>
-                <a href="#why-onshow" className="hover:text-violet-700">
+                <button
+                  type="button"
+                  onClick={() => scrollToSection("why-onshow")}
+                  className="hover:text-violet-700"
+                >
                   Verified Tickets Policy
-                </a>
+                </button>
               </li>
               <li>
                 <Link to="/my-bookings" className="hover:text-violet-700">
