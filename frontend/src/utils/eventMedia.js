@@ -1,4 +1,4 @@
-export const HERO_IMAGE = "/images/hero/live-moments.svg";
+export const HERO_IMAGE = "/images/hero/live-moments.png";
 export const VENUE_DEFAULT_IMAGE = "/images/venues/venue-default.svg";
 
 const CATEGORY_THEMES = {

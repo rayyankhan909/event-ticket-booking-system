@@ -211,8 +211,12 @@ describe("OnShow Homepage", () => {
 
     const images = screen.getAllByRole("img");
     expect(images.length).toBeGreaterThan(5);
+    expect(screen.getByAltText(/live concert stage atmosphere/i)).toHaveAttribute(
+      "src",
+      "/images/hero/live-moments.png"
+    );
     for (const img of images) {
-      expect(img.getAttribute("src")).toMatch(/^\/images\/.+\.svg$/);
+      expect(img.getAttribute("src")).toMatch(/^\/images\/.+\.(svg|png|jpe?g|webp)$/);
     }
   });
 
