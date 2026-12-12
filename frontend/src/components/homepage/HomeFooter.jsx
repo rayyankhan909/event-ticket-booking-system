@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { LOGO_IMAGE } from "../../utils/eventMedia";
 import { scrollToSection } from "../../utils/scroll";
 
 export default function HomeFooter({ onSelectCategory, onSelectCity }) {
@@ -8,10 +9,18 @@ export default function HomeFooter({ onSelectCategory, onSelectCity }) {
         <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-5">
           <div className="lg:col-span-1">
             <Link to="/" className="flex items-center gap-2">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-violet-600 to-fuchsia-600 text-white">
+              <span className="relative flex h-8 w-8 items-center justify-center overflow-hidden rounded-lg bg-gradient-to-br from-violet-600 to-fuchsia-600 text-white">
                 <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden="true">
                   <path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6Z" />
                 </svg>
+                <img
+                  src={LOGO_IMAGE}
+                  alt="OnShow footer logo"
+                  className="absolute inset-0 h-full w-full object-cover"
+                  onError={(e) => {
+                    e.currentTarget.style.display = "none";
+                  }}
+                />
               </span>
               <span className="text-base font-extrabold text-slate-900">
                 ON<span className="text-violet-700">SHOW</span>

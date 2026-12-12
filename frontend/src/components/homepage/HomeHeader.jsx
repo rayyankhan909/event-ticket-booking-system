@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
+import { LOGO_IMAGE } from "../../utils/eventMedia";
 
 const CITIES = [
   "New Delhi",
@@ -44,10 +45,18 @@ export default function HomeHeader({
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
           <div className="flex flex-1 items-center gap-4 min-w-[240px]">
             <Link to="/" className="flex items-center gap-2 shrink-0">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 via-purple-600 to-fuchsia-600 text-white shadow-sm">
+              <span className="relative flex h-9 w-9 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-violet-600 via-purple-600 to-fuchsia-600 text-white shadow-sm">
                 <svg viewBox="0 0 24 24" className="h-5 w-5 fill-current" aria-hidden="true">
                   <path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6Z" />
                 </svg>
+                <img
+                  src={LOGO_IMAGE}
+                  alt="OnShow logo"
+                  className="absolute inset-0 h-full w-full object-cover"
+                  onError={(e) => {
+                    e.currentTarget.style.display = "none";
+                  }}
+                />
               </span>
               <span className="leading-tight">
                 <span className="block text-base font-extrabold tracking-tight text-slate-900">

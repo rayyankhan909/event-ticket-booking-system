@@ -216,7 +216,7 @@ describe("OnShow Homepage", () => {
       "/images/hero/live-moments.png"
     );
     for (const img of images) {
-      expect(img.getAttribute("src")).toMatch(/^\/images\/.+\.(svg|png|jpe?g|webp)$/);
+      expect(img.getAttribute("src")).toMatch(/^\/images\/.+\.png$/);
     }
   });
 
