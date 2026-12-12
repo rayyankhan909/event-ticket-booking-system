@@ -8,7 +8,7 @@ import StatusBanner from "../components/StatusBanner";
 import HomeFooter from "../components/homepage/HomeFooter";
 import HomeHeader from "../components/homepage/HomeHeader";
 import { useAuth } from "../context/AuthContext";
-import { getCategoryTheme, VENUE_DEFAULT_IMAGE } from "../utils/eventMedia";
+import { getCategoryTheme } from "../utils/eventMedia";
 import {
   formatEventDate,
   formatINR,
@@ -226,13 +226,18 @@ export default function EventDetailsPage() {
   if (started) bookLabel = "Event Started";
   else if (soldOut) bookLabel = "Sold Out";
 
+  const heroImage = event.banner_image || event.image_url || theme.image;
+
   return (
     <div className="min-h-screen bg-white text-slate-900">
       <HomeHeader {...headerProps} />
 
-      <div className="mx-auto max-w-6xl px-4 pb-10 pt-5 sm:px-6">
-        {/* 2. Breadcrumb Navigation */}
-        <nav aria-label="Breadcrumb" className="mb-4 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+      {/* A. Breadcrumb Navigation aligned cleanly above full-width hero */}
+      <div className="border-b border-slate-100 bg-white">
+        <nav
+          aria-label="Breadcrumb"
+          className="mx-auto flex max-w-6xl flex-wrap items-center gap-1.5 px-4 py-2.5 text-xs text-slate-500 sm:px-6"
+        >
           <Link to="/" className="font-medium hover:text-violet-700">
             Home
           </Link>
@@ -243,53 +248,62 @@ export default function EventDetailsPage() {
           <span aria-hidden="true">&rsaquo;</span>
           <span className="truncate font-semibold text-slate-800">{event.name}</span>
         </nav>
+      </div>
 
-        {/* 3. Full-Width Event Hero / Banner Image + 4. Category & Optional Rating */}
-        <section className={`relative h-56 overflow-hidden rounded-2xl bg-gradient-to-br ${theme.bg} shadow-md sm:h-72 lg:h-88`}>
-          <img
-            src={theme.image}
-            alt={`${event.name} banner`}
-            className="h-full w-full object-cover"
-            onError={(e) => {
-              e.currentTarget.style.display = "none";
-            }}
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/25 to-transparent" />
+      {/* B. Full-Width Event Hero / Banner Image */}
+      <section
+        data-testid="event-hero-banner"
+        className={`relative h-64 w-full overflow-hidden bg-gradient-to-br ${theme.bg} sm:h-80 lg:h-[420px]`}
+      >
+        <img
+          src={heroImage}
+          alt={`${event.name} banner`}
+          className="h-full w-full object-cover object-center"
+          onError={(e) => {
+            e.currentTarget.style.display = "none";
+          }}
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
 
-          <div className="absolute bottom-4 left-4 right-4 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-white sm:bottom-5 sm:left-6 sm:right-6">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-slate-950/70 px-3 py-1 backdrop-blur-xs">
-                {theme.label}
-              </span>
-              {event.rating != null && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-slate-950/70 px-3 py-1 text-amber-300 backdrop-blur-xs">
-                  <span aria-hidden="true">&#9733;</span>
+        <div className="absolute inset-x-0 bottom-0">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-4 pb-4 text-xs font-medium text-white sm:px-6 sm:pb-6 sm:text-sm">
+            <span className="font-semibold text-white">{theme.label}</span>
+            {event.rating != null && (
+              <>
+                <span aria-hidden="true" className="text-white/70">
+                  &bull;
+                </span>
+                <span className="inline-flex items-center gap-1 font-semibold text-white">
+                  <span aria-hidden="true" className="text-amber-300">
+                    &#9733;
+                  </span>
                   <span>{event.rating}</span>
                   {event.reviews_count && (
-                    <span className="text-white/90">({event.reviews_count} reviews)</span>
+                    <span className="font-normal text-white/85">
+                      ({event.reviews_count} reviews)
+                    </span>
                   )}
                 </span>
-              )}
-            </div>
-            <span className="rounded-full bg-white/15 px-3 py-1 font-mono text-[11px] backdrop-blur-xs">
-              {event.event_code}
-            </span>
+              </>
+            )}
           </div>
-        </section>
+        </div>
+      </section>
 
-        {/* Main 2-Column Content + Right Sticky Booking Card */}
-        <div className="mt-7 grid gap-8 lg:grid-cols-12">
+      {/* Main Content Container */}
+      <div className="mx-auto max-w-6xl px-4 pb-12 pt-7 sm:px-6">
+        <div className="grid gap-8 lg:grid-cols-12 lg:gap-10">
           {/* Left Content Column */}
-          <div className="space-y-7 lg:col-span-8">
-            {/* 5. Event Title & 6. Date, Duration (if available), Venue & Starting Price */}
+          <div className="space-y-6 lg:col-span-8">
+            {/* C. Event Title + Date, Duration, Venue & Starting Price */}
             <section>
-              <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+              <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-[28px]">
                 {event.name}
               </h1>
 
-              <div className="mt-3 flex flex-wrap items-start gap-x-6 gap-y-2.5 text-xs text-slate-600 sm:text-sm">
+              <div className="mt-3 flex flex-wrap items-start gap-x-6 gap-y-2.5 text-xs text-slate-700 sm:text-sm">
                 <div className="flex items-center gap-1.5 font-medium text-slate-800">
-                  <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 text-violet-700" fill="none" stroke="currentColor" strokeWidth="1.8">
+                  <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 text-slate-500" fill="none" stroke="currentColor" strokeWidth="1.8">
                     <rect x="3" y="4" width="18" height="18" rx="2" />
                     <path d="M16 2v4M8 2v4M3 10h18" />
                   </svg>
@@ -300,11 +314,11 @@ export default function EventDetailsPage() {
                 </div>
 
                 <div className="flex items-start gap-1.5">
-                  <svg viewBox="0 0 24 24" className="mt-0.5 h-4 w-4 shrink-0 text-violet-700" fill="none" stroke="currentColor" strokeWidth="1.8">
+                  <svg viewBox="0 0 24 24" className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" fill="none" stroke="currentColor" strokeWidth="1.8">
                     <path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10Z" />
                     <circle cx="12" cy="11" r="2.2" />
                   </svg>
-                  <div>
+                  <div className="leading-snug">
                     <p className="font-medium text-slate-800">{event.venue}</p>
                     <a
                       href={mapUrl}
@@ -318,7 +332,7 @@ export default function EventDetailsPage() {
                 </div>
 
                 <div className="flex items-center gap-1.5 font-bold text-slate-900">
-                  <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 text-violet-700" fill="none" stroke="currentColor" strokeWidth="1.8">
+                  <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 text-slate-500" fill="none" stroke="currentColor" strokeWidth="1.8">
                     <path d="M3 9V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a3 3 0 0 0 0 6v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a3 3 0 0 0 0-6Z" />
                   </svg>
                   <span>{formatINR(event.ticket_price)} onwards</span>
@@ -326,9 +340,9 @@ export default function EventDetailsPage() {
               </div>
             </section>
 
-            {/* 7. About Section with Expandable Read More */}
-            <section className="border-t border-slate-100 pt-5">
-              <h2 className="text-base font-bold text-slate-900 sm:text-lg">About</h2>
+            {/* About Section with Expandable Read More */}
+            <section className="border-t border-slate-200 pt-5">
+              <h2 className="text-base font-bold text-slate-900">About</h2>
               <p className="mt-2 text-xs leading-relaxed text-slate-600 sm:text-sm">
                 {aboutExpanded ? rawDescription : descriptionPreview}{" "}
                 <button
@@ -350,13 +364,15 @@ export default function EventDetailsPage() {
               )}
             </section>
 
-            {/* 8. Artists Lineup (Shown ONLY when real artist data exists) */}
+            {/* D. Artists Lineup (Shown ONLY when real artist data exists) */}
             {artists.length > 0 && (
-              <section className="border-t border-slate-100 pt-5">
-                <h2 className="text-base font-bold text-slate-900 sm:text-lg">Artists Lineup</h2>
+              <section className="border-t border-slate-200 pt-5">
+                <h2 className="text-base font-bold text-slate-900">Artists Lineup</h2>
                 <div className="mt-4 flex flex-wrap gap-5">
                   {artists.map((artist, idx) => {
                     const artistName = typeof artist === "string" ? artist : artist.name;
+                    const artistImage =
+                      typeof artist === "object" && artist !== null ? artist.image : null;
                     const initials = (artistName || "A")
                       .split(/\s+/)
                       .slice(0, 2)
@@ -364,9 +380,17 @@ export default function EventDetailsPage() {
                       .join("");
                     return (
                       <div key={`${artistName}-${idx}`} className="flex w-20 flex-col items-center text-center">
-                        <span className="flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-violet-700 to-orange-500 text-sm font-bold text-white shadow-sm">
-                          {initials}
-                        </span>
+                        {artistImage ? (
+                          <img
+                            src={artistImage}
+                            alt={artistName}
+                            className="h-16 w-16 rounded-full border border-slate-200 object-cover shadow-xs"
+                          />
+                        ) : (
+                          <span className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-violet-700 to-orange-500 text-sm font-bold text-white shadow-xs">
+                            {initials}
+                          </span>
+                        )}
                         <span className="mt-2 line-clamp-2 text-xs font-semibold text-slate-800">
                           {artistName}
                         </span>
@@ -377,22 +401,26 @@ export default function EventDetailsPage() {
               </section>
             )}
 
-            {/* 9. Venue & Location with Map Link */}
-            <section className="border-t border-slate-100 pt-5">
-              <h2 className="mb-3 text-base font-bold text-slate-900 sm:text-lg">
-                Venue &amp; Location
-              </h2>
-              <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:flex-row sm:items-center">
-                <div className="relative flex h-28 w-full shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-violet-50 via-indigo-50 to-orange-50 sm:w-48">
-                  <img
-                    src={VENUE_DEFAULT_IMAGE}
-                    alt={event.venue}
-                    className="h-full w-full object-cover opacity-35"
-                    onError={(e) => {
-                      e.currentTarget.style.display = "none";
-                    }}
-                  />
-                  <span className="absolute flex h-10 w-10 items-center justify-center rounded-full bg-[#f25c3b] text-white shadow-md">
+            {/* E. Venue & Location Card matching reference */}
+            <section className="border-t border-slate-200 pt-5">
+              <h2 className="mb-3 text-base font-bold text-slate-900">Venue &amp; Location</h2>
+              <div className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-2xs sm:flex-row sm:items-center">
+                <div
+                  data-testid="venue-map-preview"
+                  className="relative flex h-28 w-full shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-[#eef4f8] sm:w-48"
+                >
+                  <svg
+                    viewBox="0 0 200 112"
+                    className="h-full w-full"
+                    aria-hidden="true"
+                  >
+                    <rect width="200" height="112" fill="#eef4f8" />
+                    <path d="M0 36 L200 22 M0 74 L200 88 M58 0 L42 112 M138 0 L152 112" stroke="#ffffff" strokeWidth="6" />
+                    <path d="M22 0 L95 112 M115 0 L185 84" stroke="#dde7ee" strokeWidth="3" />
+                    <rect x="66" y="40" width="38" height="22" rx="4" fill="#d9efe2" />
+                    <rect x="148" y="48" width="34" height="26" rx="4" fill="#e2e8f0" />
+                  </svg>
+                  <span className="absolute flex h-9 w-9 items-center justify-center rounded-full bg-[#f25c3b] text-white shadow-md">
                     <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden="true">
                       <path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5Z" />
                     </svg>
@@ -402,7 +430,7 @@ export default function EventDetailsPage() {
                 <div className="min-w-0 flex-1 space-y-1.5">
                   <h3 className="text-sm font-bold text-slate-900 sm:text-base">{event.venue}</h3>
                   <p className="text-xs text-slate-500">
-                    {event.venue} &bull;{" "}
+                    {event.venue},{" "}
                     <a
                       href={mapUrl}
                       target="_blank"
@@ -413,7 +441,7 @@ export default function EventDetailsPage() {
                     </a>
                   </p>
                   <div className="pt-1 text-xs text-slate-600">
-                    <p className="font-semibold text-slate-700">Entry Information:</p>
+                    <p className="font-semibold text-slate-700">Guidelines:</p>
                     <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[11px] text-slate-500">
                       <li>Valid OnShow booking confirmation required at venue check-in.</li>
                       <li>
@@ -426,15 +454,15 @@ export default function EventDetailsPage() {
               </div>
             </section>
 
-            {/* 10. Event Terms & Guidelines (Expandable Section) */}
-            <section className="rounded-2xl border border-slate-200 bg-white shadow-xs">
+            {/* G. Event Terms & Guidelines (Expandable Section) */}
+            <section className="rounded-xl border border-slate-200 bg-white shadow-2xs">
               <button
                 type="button"
                 aria-expanded={termsExpanded}
                 onClick={() => setTermsExpanded((prev) => !prev)}
-                className="flex w-full items-center justify-between px-5 py-4 text-left"
+                className="flex w-full items-center justify-between px-5 py-3.5 text-left"
               >
-                <span className="text-sm font-bold text-slate-900 sm:text-base">
+                <span className="text-sm font-bold text-slate-900">
                   Event Terms &amp; Guidelines
                 </span>
                 <svg
@@ -462,12 +490,12 @@ export default function EventDetailsPage() {
             </section>
           </div>
 
-          {/* 11. Right-Side Sticky Booking Card */}
+          {/* F. Right-Side Sticky Booking Card */}
           <aside className="lg:col-span-4">
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-md lg:sticky lg:top-28">
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-md lg:sticky lg:top-24">
               <h2 className="text-base font-extrabold text-slate-900">{event.name}</h2>
 
-              <div className="mt-2.5 space-y-1.5 text-xs text-slate-600">
+              <div className="mt-2.5 space-y-1.5 text-xs text-slate-500">
                 <p className="flex items-center gap-1.5">
                   <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0 text-slate-400" fill="none" stroke="currentColor" strokeWidth="1.8">
                     <path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10Z" />
@@ -484,11 +512,11 @@ export default function EventDetailsPage() {
                 </p>
               </div>
 
-              <div className="mt-4 border-t border-slate-100 pt-4">
+              <div className="my-3.5 border-t border-slate-100 pt-3.5">
                 <p className="text-[11px] font-medium text-slate-500">Starts at</p>
-                <p className="text-xl font-extrabold text-slate-900">
+                <p className="mt-0.5 text-2xl font-extrabold text-slate-900">
                   {formatINR(event.ticket_price)}{" "}
-                  <span className="text-xs font-medium text-slate-500">onwards</span>
+                  <span className="text-xs font-medium text-slate-600">onwards</span>
                 </p>
               </div>
 
@@ -496,7 +524,7 @@ export default function EventDetailsPage() {
                 type="button"
                 disabled={disabled}
                 onClick={handleBookTickets}
-                className="mt-4 flex w-full items-center justify-between rounded-xl bg-gradient-to-r from-[#5b21b6] via-[#6d28d9] to-[#7c3aed] px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:opacity-95 disabled:cursor-not-allowed disabled:from-slate-300 disabled:via-slate-300 disabled:to-slate-300 disabled:text-slate-600"
+                className="flex w-full items-center justify-between rounded-xl bg-gradient-to-r from-[#5b21b6] via-[#6d28d9] to-[#7c3aed] px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:opacity-95 disabled:cursor-not-allowed disabled:from-slate-300 disabled:via-slate-300 disabled:to-slate-300 disabled:text-slate-600"
               >
                 <span className="flex-1 text-center">{bookLabel}</span>
                 <span aria-hidden="true">&rarr;</span>
@@ -546,7 +574,7 @@ export default function EventDetailsPage() {
               </div>
 
               {/* E-Ticket & Secure Booking Info */}
-              <div className="mt-4 space-y-2 border-t border-slate-100 pt-3.5 text-xs text-slate-600">
+              <div className="mt-3.5 space-y-2 border-t border-slate-100 pt-3.5 text-xs text-slate-600">
                 <p className="flex items-center gap-2">
                   <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 text-slate-500" fill="none" stroke="currentColor" strokeWidth="1.8">
                     <path d="M3 9V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a3 3 0 0 0 0 6v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a3 3 0 0 0 0-6Z" />
@@ -566,7 +594,7 @@ export default function EventDetailsPage() {
         </div>
       </div>
 
-      {/* Exact Homepage Footer Reused */}
+      {/* H. Exact Homepage Footer Reused */}
       <HomeFooter {...footerProps} />
 
       {showBookingModal && (

@@ -103,6 +103,17 @@ describe("Event Details Page", () => {
     expect(breadcrumb).toHaveTextContent(/concert & music/i);
     expect(breadcrumb).toHaveTextContent(/sunburn festival 2026/i);
 
+    const heroBanner = screen.getByTestId("event-hero-banner");
+    expect(heroBanner).toHaveClass("w-full");
+    expect(heroBanner.className).not.toMatch(/rounded-2xl/);
+    expect(heroBanner.className).toMatch(/lg:h-\[420px\]/);
+
+    // Hero comes after breadcrumb in document order
+    expect(
+      breadcrumb.compareDocumentPosition(heroBanner) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+
+    expect(screen.getByTestId("venue-map-preview")).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1, name: "Sunburn Festival 2026" })).toBeInTheDocument();
     expect(screen.getByAltText("Sunburn Festival 2026 banner")).toHaveAttribute(
       "src",
@@ -161,7 +172,10 @@ describe("Event Details Page", () => {
       duration: "3 Days",
       description:
         "Asia's biggest electronic dance music festival featuring international stage production, sound design, beachside culinary zones, and unforgettable sunset performances across three full days in Goa.",
-      artists: ["Martin Garrix", "Alan Walker"],
+      artists: [
+        { name: "Martin Garrix", image: "/images/categories/concert.png" },
+        "Alan Walker",
+      ],
     });
 
     render(
@@ -175,6 +189,10 @@ describe("Event Details Page", () => {
     expect(await screen.findByText(/4\.8/)).toBeInTheDocument();
     expect(screen.getByText(/3 Days/)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /artists lineup/i })).toBeInTheDocument();
+    expect(screen.getByAltText("Martin Garrix")).toHaveAttribute(
+      "src",
+      "/images/categories/concert.png"
+    );
     expect(screen.getByText("Martin Garrix")).toBeInTheDocument();
     expect(screen.getByText("Alan Walker")).toBeInTheDocument();
 
