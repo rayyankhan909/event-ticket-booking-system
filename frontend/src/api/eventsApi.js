@@ -8,6 +8,10 @@ export const eventsApi = {
     const { data } = await axiosClient.get("/api/public/events", { params: cleanParams });
     return data;
   },
+  getPublicById: async (eventId) => {
+    const { data } = await axiosClient.get(`/api/public/events/${eventId}`);
+    return data;
+  },
   listUpcoming: async () => {
     const { data } = await axiosClient.get("/api/events");
     return data;
@@ -25,6 +29,10 @@ export const eventsApi = {
   },
   create: async (payload) => {
     const { data } = await axiosClient.post("/api/events", payload);
+    return data;
+  },
+  submitUserEvent: async (payload) => {
+    const { data } = await axiosClient.post("/api/events/submit", payload);
     return data;
   },
   update: async (eventId, payload) => {

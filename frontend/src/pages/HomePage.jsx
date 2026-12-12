@@ -74,7 +74,7 @@ function WhyIcon({ kind }) {
 }
 
 export default function HomePage() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, welcomeMessage } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -327,6 +327,9 @@ export default function HomePage() {
         />
 
         <div className="mx-auto max-w-6xl space-y-10 px-4 pt-8 sm:px-6">
+          {isAuthenticated && welcomeMessage && (
+            <StatusBanner type="info" message={welcomeMessage} />
+          )}
           {error && <StatusBanner type="error" message={error} onDismiss={() => setError("")} />}
 
           {/* 3. Trending in India */}

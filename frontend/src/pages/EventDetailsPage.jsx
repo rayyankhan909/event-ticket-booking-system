@@ -1,14 +1,17 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { extractErrorMessage } from "../api/axiosClient";
 import { eventsApi } from "../api/eventsApi";
 import BookingModal from "../components/BookingModal";
 import LoadingSpinner from "../components/LoadingSpinner";
 import StatusBanner from "../components/StatusBanner";
+import { useAuth } from "../context/AuthContext";
 import { formatCurrency, formatEventDate, isPastEvent } from "../utils/formatters";
 
 export default function EventDetailsPage() {
   const { id } = useParams();
+  const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
   const [event, setEvent] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -18,14 +21,16 @@ export default function EventDetailsPage() {
     setLoading(true);
     setError("");
     try {
-      const data = await eventsApi.getById(id);
+      const data = isAuthenticated
+        ? await eventsApi.getById(id)
+        : await eventsApi.getPublicById(id);
       setEvent(data);
     } catch (err) {
       setError(extractErrorMessage(err, "Unable to load event details."));
     } finally {
       setLoading(false);
     }
-  }, [id]);
+  }, [id, isAuthenticated]);
 
   useEffect(() => {
     loadEvent();
@@ -85,7 +90,13 @@ export default function EventDetailsPage() {
           <button
             type="button"
             disabled={disabled}
-            onClick={() => setShowBookingModal(true)}
+            onClick={() => {
+              if (!isAuthenticated) {
+                navigate("/login");
+                return;
+              }
+              setShowBookingModal(true);
+            }}
             className="w-full rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600 sm:w-auto"
           >
             {started ? "Event Started" : soldOut ? "Sold Out" : "Book Tickets"}

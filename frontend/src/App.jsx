@@ -6,35 +6,30 @@ import AdminDashboardPage from "./pages/AdminDashboardPage";
 import EventDetailsPage from "./pages/EventDetailsPage";
 import EventsPage from "./pages/EventsPage";
 import HomePage from "./pages/HomePage";
+import ListEventPage from "./pages/ListEventPage";
 import LoginPage from "./pages/LoginPage";
 import MyBookingsPage from "./pages/MyBookingsPage";
 import RegisterPage from "./pages/RegisterPage";
 
 export function AppRoutes() {
   const location = useLocation();
-  const isHomePage = location.pathname === "/";
+  const hideDefaultNavbar = ["/", "/login", "/register"].includes(location.pathname);
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
-      {!isHomePage && <Navbar />}
+      {!hideDefaultNavbar && <Navbar />}
       <main>
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
+          <Route path="/events" element={<EventsPage />} />
+          <Route path="/events/:id" element={<EventDetailsPage />} />
           <Route
-            path="/events"
+            path="/list-event"
             element={
               <ProtectedRoute>
-                <EventsPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/events/:id"
-            element={
-              <ProtectedRoute>
-                <EventDetailsPage />
+                <ListEventPage />
               </ProtectedRoute>
             }
           />

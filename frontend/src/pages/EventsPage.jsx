@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { extractErrorMessage } from "../api/axiosClient";
 import { eventsApi } from "../api/eventsApi";
 import BookingModal from "../components/BookingModal";
 import EventCard from "../components/EventCard";
 import LoadingSpinner from "../components/LoadingSpinner";
 import StatusBanner from "../components/StatusBanner";
+import { useAuth } from "../context/AuthContext";
 
 const INITIAL_FILTERS = {
   name: "",
@@ -17,6 +19,8 @@ const INITIAL_FILTERS = {
 };
 
 export default function EventsPage() {
+  const { isAuthenticated } = useAuth();
+  const navigate = useNavigate();
   const [events, setEvents] = useState([]);
   const [filters, setFilters] = useState(INITIAL_FILTERS);
   const [loading, setLoading] = useState(true);
@@ -24,20 +28,33 @@ export default function EventsPage() {
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [activeSearch, setActiveSearch] = useState(false);
 
-  const loadEvents = useCallback(async (searchFilters = null) => {
-    setLoading(true);
-    setError("");
-    try {
-      const data = searchFilters
-        ? await eventsApi.search(searchFilters)
-        : await eventsApi.listUpcoming();
-      setEvents(data);
-    } catch (err) {
-      setError(extractErrorMessage(err, "Failed to load events."));
-    } finally {
-      setLoading(false);
+  const loadEvents = useCallback(
+    async (searchFilters = null) => {
+      setLoading(true);
+      setError("");
+      try {
+        const data = isAuthenticated
+          ? searchFilters
+            ? await eventsApi.search(searchFilters)
+            : await eventsApi.listUpcoming()
+          : await eventsApi.listPublic(searchFilters || {});
+        setEvents(data);
+      } catch (err) {
+        setError(extractErrorMessage(err, "Failed to load events."));
+      } finally {
+        setLoading(false);
+      }
+    },
+    [isAuthenticated]
+  );
+
+  const handleBookClick = (event) => {
+    if (!isAuthenticated) {
+      navigate("/login");
+      return;
     }
-  }, []);
+    setSelectedEvent(event);
+  };
 
   useEffect(() => {
     loadEvents();
@@ -222,7 +239,7 @@ export default function EventsPage() {
       ) : (
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {events.map((event) => (
-            <EventCard key={event.id} event={event} onBook={setSelectedEvent} />
+            <EventCard key={event.id} event={event} onBook={handleBookClick} />
           ))}
         </div>
       )}

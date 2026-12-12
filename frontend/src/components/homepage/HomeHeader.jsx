@@ -144,10 +144,10 @@ export default function HomeHeader({
               Corporate
             </button>
             <Link
-              to={isAdmin ? "/admin" : "/login"}
+              to={isAuthenticated ? "/list-event" : "/login"}
               className="hover:text-violet-700"
             >
-              {isAdmin ? "Admin Panel" : "List Your Event"}
+              List Your Event
             </Link>
 
             {isAuthenticated ? (
@@ -265,6 +265,13 @@ export default function HomeHeader({
             >
               Corporate
             </button>
+            <Link
+              to={isAuthenticated ? "/list-event" : "/login"}
+              onClick={() => setMobileMenuOpen(false)}
+              className="py-1"
+            >
+              List Your Event
+            </Link>
             {isAuthenticated ? (
               <>
                 <Link to="/my-bookings" onClick={() => setMobileMenuOpen(false)} className="py-1">

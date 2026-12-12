@@ -9,6 +9,9 @@ export function AuthProvider({ children }) {
     return saved ? JSON.parse(saved) : null;
   });
   const [token, setToken] = useState(() => localStorage.getItem("onshow_token"));
+  const [welcomeMessage, setWelcomeMessage] = useState(
+    () => sessionStorage.getItem("onshow_welcome") || ""
+  );
   const [loading, setLoading] = useState(Boolean(localStorage.getItem("onshow_token")));
 
   useEffect(() => {
@@ -29,8 +32,10 @@ export function AuthProvider({ children }) {
         if (active) {
           localStorage.removeItem("onshow_token");
           localStorage.removeItem("onshow_user");
+          sessionStorage.removeItem("onshow_welcome");
           setToken(null);
           setUser(null);
+          setWelcomeMessage("");
         }
       } finally {
         if (active) {
@@ -47,10 +52,17 @@ export function AuthProvider({ children }) {
 
   const login = async (credentials) => {
     const result = await authApi.login(credentials);
+    const greeting = result.is_first_login
+      ? `Welcome, ${result.user.full_name}`
+      : `Welcome back, ${result.user.full_name}`;
+
     localStorage.setItem("onshow_token", result.access_token);
     localStorage.setItem("onshow_user", JSON.stringify(result.user));
+    sessionStorage.setItem("onshow_welcome", greeting);
+
     setToken(result.access_token);
     setUser(result.user);
+    setWelcomeMessage(greeting);
     return result.user;
   };
 
@@ -61,8 +73,10 @@ export function AuthProvider({ children }) {
   const logout = () => {
     localStorage.removeItem("onshow_token");
     localStorage.removeItem("onshow_user");
+    sessionStorage.removeItem("onshow_welcome");
     setToken(null);
     setUser(null);
+    setWelcomeMessage("");
   };
 
   return (
@@ -71,6 +85,7 @@ export function AuthProvider({ children }) {
         user,
         token,
         loading,
+        welcomeMessage,
         isAuthenticated: Boolean(token && user),
         isAdmin: user?.role === "ADMIN",
         login,
