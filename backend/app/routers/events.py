@@ -1,9 +1,11 @@
-from fastapi import APIRouter, Depends, Response, status
+from decimal import Decimal
+
+from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.dependencies import get_current_user, require_admin
-from app.models.event import Event
+from app.models.event import Event, EventCategory
 from app.models.user import User
 from app.schemas.event import EventCreateRequest, EventResponse, EventUpdateRequest
 from app.services.event_service import (
@@ -13,6 +15,7 @@ from app.services.event_service import (
     list_upcoming_events,
     update_event,
 )
+from app.services.search_service import search_upcoming_events
 
 router = APIRouter(prefix="/api/events", tags=["Events"])
 
@@ -32,6 +35,30 @@ def list_upcoming_events_endpoint(
     _user: User = Depends(get_current_user),
 ) -> list[Event]:
     return list_upcoming_events(db)
+
+
+@router.get("/search", response_model=list[EventResponse], status_code=status.HTTP_200_OK)
+def search_events_endpoint(
+    name: str | None = Query(default=None),
+    venue: str | None = Query(default=None),
+    category: EventCategory | None = Query(default=None),
+    start_date: str | None = Query(default=None),
+    end_date: str | None = Query(default=None),
+    min_price: Decimal | None = Query(default=None, ge=Decimal("0.00")),
+    max_price: Decimal | None = Query(default=None, ge=Decimal("0.00")),
+    db: Session = Depends(get_db),
+    _user: User = Depends(get_current_user),
+) -> list[Event]:
+    return search_upcoming_events(
+        db,
+        name=name,
+        venue=venue,
+        category=category,
+        start_date=start_date,
+        end_date=end_date,
+        min_price=min_price,
+        max_price=max_price,
+    )
 
 
 @router.get("/{event_id}", response_model=EventResponse, status_code=status.HTTP_200_OK)
