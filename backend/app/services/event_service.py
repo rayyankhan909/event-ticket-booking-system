@@ -5,6 +5,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import ConflictError, NotFoundError
+from app.models.booking import Booking
 from app.models.event import Event
 from app.schemas.event import EventCreateRequest, EventUpdateRequest
 
@@ -86,7 +87,15 @@ def update_event(db: Session, event_id: int, payload: EventUpdateRequest) -> Eve
 
 
 def delete_event(db: Session, event_id: int) -> None:
-    """Delete an event if it exists."""
+    """Delete an event if it exists and has no associated bookings."""
     event = get_event_by_id(db, event_id)
+    has_bookings = db.scalar(select(Booking.id).where(Booking.event_id == event_id).limit(1))
+    if has_bookings is not None:
+        raise ConflictError("Cannot delete an event that has existing bookings.")
+
     db.delete(event)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise ConflictError("Cannot delete an event that has existing bookings.") from exc
