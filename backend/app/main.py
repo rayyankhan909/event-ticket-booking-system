@@ -1,9 +1,42 @@
+from fastapi import Depends, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy.orm import Session
 
-from fastapi import FastAPI
+from app.core.config import get_settings
+from app.core.database import check_db_connection, get_db
+from app.core.exceptions import register_exception_handlers
 
-app = FastAPI()
+
+def create_app() -> FastAPI:
+    """Create and configure the OnShow FastAPI application."""
+    settings = get_settings()
+
+    application = FastAPI(
+        title=settings.app_name,
+        version=settings.app_version,
+        description="REST API for the OnShow Event Ticket Booking System.",
+    )
+
+    application.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins_list,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+    register_exception_handlers(application)
+
+    @application.get("/health", tags=["Health"])
+    def health_check() -> dict[str, str]:
+        return {"status": "ok"}
+
+    @application.get("/api/health", tags=["Health"])
+    def api_health_check(db: Session = Depends(get_db)) -> dict[str, str]:
+        check_db_connection(db)
+        return {"status": "ok", "database": "connected"}
+
+    return application
 
 
-@app.get("/health")
-def health_check() -> dict[str, str]:
-    return {"status": "ok"}
+app = create_app()
