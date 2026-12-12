@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { extractErrorMessage } from "../api/axiosClient";
 import { eventsApi } from "../api/eventsApi";
@@ -93,6 +93,7 @@ export default function HomePage() {
   const [calendarStartDate, setCalendarStartDate] = useState("");
   const [calendarEndDate, setCalendarEndDate] = useState("");
   const [bookingEvent, setBookingEvent] = useState(null);
+  const handledScrollRef = useRef(false);
 
   const fetchUpcoming = useCallback(async () => {
     return isAuthenticated ? eventsApi.listUpcoming() : eventsApi.listPublic();
@@ -124,20 +125,34 @@ export default function HomePage() {
   }, [loadInitialEvents]);
 
   useEffect(() => {
+    if (typeof window !== "undefined" && "scrollRestoration" in window.history) {
+      window.history.scrollRestoration = "manual";
+    }
+
     const requestedSection =
       location.state?.scrollTo || (location.hash ? location.hash.replace("#", "") : "");
-    if (!requestedSection) return;
 
+    if (!requestedSection) {
+      if (!handledScrollRef.current) {
+        window.scrollTo(0, 0);
+      }
+      return;
+    }
+
+    handledScrollRef.current = true;
     if (requestedSection === "calendar-section") {
       setCalendarOpen(true);
     }
 
     const timerId = window.setTimeout(() => {
       scrollToSection(requestedSection);
+      if (location.state?.scrollTo || location.hash) {
+        navigate(location.pathname, { replace: true, state: null });
+      }
     }, 60);
 
     return () => window.clearTimeout(timerId);
-  }, [location.state, location.hash]);
+  }, [location.pathname, location.state, location.hash, navigate]);
 
   const applyFilter = async (params, label, categoryKey = "") => {
     setLoading(true);
@@ -595,20 +610,22 @@ export default function HomePage() {
                     Book events on the go! Scan, enter, and live the moments.
                   </p>
                   <div className="mt-5 flex flex-wrap gap-3">
-                    <a
-                      href="#mobile-app"
+                    <button
+                      type="button"
+                      onClick={() => scrollToSection("mobile-app")}
                       className="inline-flex items-center gap-2 rounded-xl bg-slate-950 px-4 py-2.5 text-xs font-semibold text-white hover:bg-slate-800"
                     >
                       <span>Download on the</span>
                       <strong className="text-sm">App Store</strong>
-                    </a>
-                    <a
-                      href="#mobile-app"
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => scrollToSection("mobile-app")}
                       className="inline-flex items-center gap-2 rounded-xl bg-slate-950 px-4 py-2.5 text-xs font-semibold text-white hover:bg-slate-800"
                     >
                       <span>GET IT ON</span>
                       <strong className="text-sm">Google Play</strong>
-                    </a>
+                    </button>
                   </div>
                 </div>
 

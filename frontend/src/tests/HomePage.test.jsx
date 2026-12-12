@@ -319,4 +319,49 @@ describe("OnShow Homepage", () => {
       );
     });
   });
+
+  it("keeps homepage at the top on normal load/refresh and clears scrollTo state after cross-page navigation", async () => {
+    const scrollToSpy = vi.fn();
+    window.scrollTo = scrollToSpy;
+    Object.defineProperty(window.history, "scrollRestoration", {
+      value: "auto",
+      writable: true,
+      configurable: true,
+    });
+    eventsApi.listPublic.mockResolvedValue(SAMPLE_EVENTS);
+
+    // Normal load -> stays at top (0, 0)
+    const { unmount } = render(
+      <MemoryRouter initialEntries={["/"]}>
+        <AuthProvider>
+          <HomePage />
+        </AuthProvider>
+      </MemoryRouter>
+    );
+
+    expect(await screen.findAllByText("Arijit Singh Live in Mumbai")).not.toHaveLength(0);
+    expect(scrollToSpy).toHaveBeenCalledWith(0, 0);
+    expect(window.history.scrollRestoration).toBe("manual");
+    unmount();
+
+    // Cross-page navigation with state.scrollTo -> scrolls once, then clears state without jumping back to top
+    scrollToSpy.mockClear();
+    render(
+      <MemoryRouter initialEntries={[{ pathname: "/", state: { scrollTo: "calendar-section" } }]}>
+        <AuthProvider>
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+          </Routes>
+        </AuthProvider>
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByLabelText(/calendar start date/i)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(scrollToSpy).toHaveBeenCalledWith(
+        expect.objectContaining({ behavior: "smooth" })
+      );
+    });
+    expect(scrollToSpy).not.toHaveBeenCalledWith(0, 0);
+  });
 });
