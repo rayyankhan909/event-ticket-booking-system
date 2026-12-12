@@ -2,6 +2,7 @@ import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import Navbar from "./components/Navbar";
 import ProtectedRoute from "./components/ProtectedRoute";
 import { AuthProvider } from "./context/AuthContext";
+import AccountPage from "./pages/AccountPage";
 import AdminDashboardPage from "./pages/AdminDashboardPage";
 import EventDetailsPage from "./pages/EventDetailsPage";
 import EventsPage from "./pages/EventsPage";
@@ -13,7 +14,7 @@ import RegisterPage from "./pages/RegisterPage";
 
 export function AppRoutes() {
   const location = useLocation();
-  const hideDefaultNavbar = ["/", "/login", "/register"].includes(location.pathname);
+  const hideDefaultNavbar = ["/", "/login", "/register", "/account"].includes(location.pathname);
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
@@ -30,6 +31,14 @@ export function AppRoutes() {
             element={
               <ProtectedRoute>
                 <ListEventPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/account"
+            element={
+              <ProtectedRoute>
+                <AccountPage />
               </ProtectedRoute>
             }
           />

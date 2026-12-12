@@ -111,8 +111,9 @@ export default function HomePage() {
     setError("");
     try {
       const data = await fetchUpcoming();
-      setAllEvents(data);
-      setFilteredEvents(data);
+      const safeData = Array.isArray(data) ? data : [];
+      setAllEvents(safeData);
+      setFilteredEvents(safeData);
     } catch (err) {
       setError(extractErrorMessage(err, "Unable to load events from server."));
     } finally {
@@ -161,7 +162,7 @@ export default function HomePage() {
     setActiveFilterLabel(label);
     try {
       const results = await runSearch(params);
-      setFilteredEvents(results);
+      setFilteredEvents(Array.isArray(results) ? results : []);
     } catch (err) {
       setError(extractErrorMessage(err, "Unable to filter events."));
     } finally {

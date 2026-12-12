@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { startTransition, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { LOGO_IMAGE } from "../../utils/eventMedia";
+import ProfileDrawer from "../profile/ProfileDrawer";
+import UserAvatar from "../profile/UserAvatar";
 
 const CITIES = [
   "New Delhi",
@@ -31,12 +33,16 @@ export default function HomeHeader({
 }) {
   const { isAuthenticated, isAdmin, user, logout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const navigate = useNavigate();
 
   const handleLogout = () => {
-    logout();
     setMobileMenuOpen(false);
-    navigate("/login");
+    setDrawerOpen(false);
+    startTransition(() => {
+      navigate("/", { replace: true });
+      logout();
+    });
   };
 
   return (
@@ -151,27 +157,36 @@ export default function HomeHeader({
             </Link>
 
             {isAuthenticated ? (
-              <div className="flex items-center gap-2">
-                <Link
-                  to="/my-bookings"
-                  className="rounded-lg border border-violet-200 bg-violet-50 px-3 py-1.5 font-semibold text-violet-700 hover:bg-violet-100"
-                >
-                  My Bookings
-                </Link>
+              <div className="flex items-center gap-2.5">
                 {isAdmin && (
                   <Link
                     to="/admin"
-                    className="rounded-lg bg-amber-400 px-3 py-1.5 font-semibold text-slate-900 hover:bg-amber-300"
+                    className="rounded-lg bg-amber-400 px-2.5 py-1.5 font-semibold text-slate-900 hover:bg-amber-300"
                   >
                     Admin
                   </Link>
                 )}
                 <button
                   type="button"
-                  onClick={handleLogout}
-                  className="rounded-lg border border-slate-300 px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-100"
+                  onClick={() => setDrawerOpen(true)}
+                  aria-label="Notifications"
+                  className="rounded-full p-1.5 text-slate-600 hover:bg-slate-100 hover:text-violet-700"
                 >
-                  Logout
+                  <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8">
+                    <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+                    <path d="M13.73 21a2 2 0 0 1-3.46 0" strokeLinecap="round" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDrawerOpen(true)}
+                  className="flex items-center gap-2 rounded-full border border-slate-200 bg-white py-1 pl-1 pr-2.5 text-xs font-semibold text-slate-800 transition hover:border-violet-300 hover:bg-slate-50"
+                >
+                  <UserAvatar fullName={user?.full_name} size="sm" />
+                  <span className="max-w-[130px] truncate">Hi, {user?.full_name}</span>
+                  <span className="text-[10px] text-slate-400" aria-hidden="true">
+                    &#9662;
+                  </span>
                 </button>
               </div>
             ) : (
@@ -274,16 +289,24 @@ export default function HomeHeader({
             </Link>
             {isAuthenticated ? (
               <>
-                <Link to="/my-bookings" onClick={() => setMobileMenuOpen(false)} className="py-1">
-                  My Bookings ({user?.full_name})
-                </Link>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    setDrawerOpen(true);
+                  }}
+                  className="flex items-center gap-2 py-1 text-left font-bold text-violet-700"
+                >
+                  <UserAvatar fullName={user?.full_name} size="sm" />
+                  <span>Hi, {user?.full_name}</span>
+                </button>
                 {isAdmin && (
                   <Link to="/admin" onClick={() => setMobileMenuOpen(false)} className="py-1">
                     Admin Dashboard
                   </Link>
                 )}
                 <button type="button" onClick={handleLogout} className="py-1 text-left text-rose-600">
-                  Logout
+                  Sign Out
                 </button>
               </>
             ) : (
@@ -310,6 +333,13 @@ export default function HomeHeader({
           </>
         )}
       </div>
+
+      <ProfileDrawer
+        isOpen={drawerOpen}
+        user={user}
+        onClose={() => setDrawerOpen(false)}
+        onSignOut={handleLogout}
+      />
     </header>
   );
 }
