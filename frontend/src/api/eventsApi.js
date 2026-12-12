@@ -1,6 +1,13 @@
 import axiosClient from "./axiosClient";
 
 export const eventsApi = {
+  listPublic: async (filters = {}) => {
+    const cleanParams = Object.fromEntries(
+      Object.entries(filters).filter(([, v]) => v !== "" && v !== null && v !== undefined)
+    );
+    const { data } = await axiosClient.get("/api/public/events", { params: cleanParams });
+    return data;
+  },
   listUpcoming: async () => {
     const { data } = await axiosClient.get("/api/events");
     return data;

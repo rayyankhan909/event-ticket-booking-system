@@ -7,6 +7,24 @@ export function formatCurrency(value) {
   }).format(numeric);
 }
 
+export function formatINR(value) {
+  const numeric = Number(value ?? 0);
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    maximumFractionDigits: 0,
+  }).format(numeric);
+}
+
+export function formatShortDate(isoString) {
+  if (!isoString) return "";
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(new Date(isoString));
+}
+
 export function formatEventDate(isoString) {
   if (!isoString) return "";
   return new Intl.DateTimeFormat("en-US", {
