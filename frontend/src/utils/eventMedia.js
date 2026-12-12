@@ -1,4 +1,5 @@
 export const LOGO_IMAGE = "/images/logo/onshow-logo.png";
+export const AUTH_SIDE_IMAGE = "/images/auth/login-side.png";
 export const HERO_IMAGE = "/images/hero/live-moments.png";
 export const VENUE_DEFAULT_IMAGE = "/images/venues/venue-default.png";
 

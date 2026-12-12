@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { LOGO_IMAGE } from "../../utils/eventMedia";
+import { AUTH_SIDE_IMAGE, LOGO_IMAGE } from "../../utils/eventMedia";
 
 function OnShowAuthBrand({ centered = false }) {
   return (
@@ -129,6 +129,14 @@ function AuthIllustrationArtwork() {
           <ellipse cx="68" cy="204" rx="13" ry="6" fill="#e2e8f0" />
         </g>
       </svg>
+      <img
+        src={AUTH_SIDE_IMAGE}
+        alt="OnShow live events illustration"
+        className="absolute inset-0 z-20 h-full w-full object-cover"
+        onError={(e) => {
+          e.currentTarget.style.display = "none";
+        }}
+      />
     </div>
   );
 }
