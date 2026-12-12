@@ -86,3 +86,52 @@ def test_protected_events_and_search_remain_protected_and_support_q(
     res = client.get("/api/events/search?q=Mumbai", headers=user_headers)
     assert res.status_code == 200
     assert [e["event_code"] for e in res.json()] == ["PUB-MUM"]
+
+
+def test_public_event_detail_accessible_without_auth(
+    client: TestClient,
+    admin_headers: dict[str, str],
+) -> None:
+    seed_public_sample_events(client, admin_headers)
+    events = client.get("/api/public/events").json()
+    first_id = events[0]["id"]
+
+    detail = client.get(f"/api/public/events/{first_id}")
+    assert detail.status_code == 200
+    assert detail.json()["event_code"] == "PUB-MUM"
+
+    assert client.get("/api/public/events/99999").status_code == 404
+
+
+def test_regular_user_can_submit_event_and_appears_in_public_listings(
+    client: TestClient,
+    user_headers: dict[str, str],
+) -> None:
+    payload = {
+        "event_code": "USER-EVT-01",
+        "name": "Indie Acoustic Evening",
+        "venue": "Bandra Amphitheatre, Mumbai",
+        "category": "concert",
+        "event_datetime": (datetime.now(timezone.utc) + timedelta(days=6)).isoformat(),
+        "ticket_price": "499.00",
+        "available_seats": 75,
+    }
+
+    assert client.post("/api/events/submit", json=payload).status_code == 401
+    # Existing admin-only endpoint remains protected
+    assert client.post("/api/events", json=payload, headers=user_headers).status_code == 403
+
+    created = client.post("/api/events/submit", json=payload, headers=user_headers)
+    assert created.status_code == 201
+    body = created.json()
+    assert body["event_code"] == "USER-EVT-01"
+    assert body["created_by_user_id"] is not None
+
+    me = client.get("/api/auth/me", headers=user_headers).json()
+    assert body["created_by_user_id"] == me["id"]
+
+    public_list = client.get("/api/public/events").json()
+    assert any(e["event_code"] == "USER-EVT-01" for e in public_list)
+
+    # Duplicate code rejected
+    assert client.post("/api/events/submit", json=payload, headers=user_headers).status_code == 409

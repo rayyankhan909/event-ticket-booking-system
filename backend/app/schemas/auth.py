@@ -22,9 +22,11 @@ class UserResponse(BaseModel):
     email: EmailStr
     role: str
     created_at: datetime
+    last_login_at: datetime | None = None
 
 
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
+    is_first_login: bool = False
     user: UserResponse

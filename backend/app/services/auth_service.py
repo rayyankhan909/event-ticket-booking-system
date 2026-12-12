@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -35,12 +37,17 @@ def register_user(db: Session, payload: UserRegisterRequest) -> User:
     return user
 
 
-def authenticate_user(db: Session, payload: UserLoginRequest) -> tuple[User, str]:
-    """Verify credentials and return the authenticated user plus JWT access token."""
+def authenticate_user(db: Session, payload: UserLoginRequest) -> tuple[User, str, bool]:
+    """Verify credentials, record login timestamp, and return user, JWT token, and first-login flag."""
     email = normalize_email(payload.email)
     user = db.scalar(select(User).where(User.email == email))
     if user is None or not verify_password(payload.password, user.password_hash):
         raise UnauthorizedError("Invalid email or password.")
 
+    is_first_login = user.last_login_at is None
+    user.last_login_at = datetime.now(timezone.utc)
+    db.commit()
+    db.refresh(user)
+
     token = create_access_token(subject=str(user.id), role=user.role)
-    return user, token
+    return user, token, is_first_login

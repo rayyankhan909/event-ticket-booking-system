@@ -22,7 +22,12 @@ def _ensure_unique_event_code(
         raise ConflictError(f"Event code '{event_code}' already exists.")
 
 
-def create_event(db: Session, payload: EventCreateRequest) -> Event:
+def create_event(
+    db: Session,
+    payload: EventCreateRequest,
+    *,
+    created_by_user_id: int | None = None,
+) -> Event:
     """Create a new event after verifying event_code uniqueness."""
     _ensure_unique_event_code(db, payload.event_code)
     event = Event(
@@ -33,6 +38,7 @@ def create_event(db: Session, payload: EventCreateRequest) -> Event:
         event_datetime=payload.event_datetime,
         ticket_price=payload.ticket_price,
         available_seats=payload.available_seats,
+        created_by_user_id=created_by_user_id,
     )
     db.add(event)
     try:

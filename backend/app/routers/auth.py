@@ -17,8 +17,12 @@ def register(payload: UserRegisterRequest, db: Session = Depends(get_db)) -> Use
 
 @router.post("/login", response_model=TokenResponse, status_code=status.HTTP_200_OK)
 def login(payload: UserLoginRequest, db: Session = Depends(get_db)) -> TokenResponse:
-    user, access_token = authenticate_user(db, payload)
-    return TokenResponse(access_token=access_token, user=UserResponse.model_validate(user))
+    user, access_token, is_first_login = authenticate_user(db, payload)
+    return TokenResponse(
+        access_token=access_token,
+        is_first_login=is_first_login,
+        user=UserResponse.model_validate(user),
+    )
 
 
 @router.get("/me", response_model=UserResponse, status_code=status.HTTP_200_OK)

@@ -96,9 +96,19 @@ def test_login_success_returns_jwt_and_user(client: TestClient) -> None:
     body = response.json()
     assert body["token_type"] == "bearer"
     assert body["access_token"]
+    assert body["is_first_login"] is True
     assert body["user"]["email"] == "alice@example.com"
+    assert body["user"]["full_name"] == "Alice Smith"
     assert body["user"]["role"] == "USER"
     assert "password_hash" not in body["user"]
+
+    second_login = client.post(
+        "/api/auth/login",
+        json={"email": "alice@example.com", "password": "Password123"},
+    )
+    assert second_login.status_code == 200
+    assert second_login.json()["is_first_login"] is False
+    assert second_login.json()["user"]["last_login_at"] is not None
 
 
 def test_login_wrong_password_or_unknown_email_returns_401(client: TestClient) -> None:

@@ -39,9 +39,18 @@ class EventSearchParams:
 def create_event_endpoint(
     payload: EventCreateRequest,
     db: Session = Depends(get_db),
-    _admin: User = Depends(require_admin),
+    admin: User = Depends(require_admin),
 ) -> Event:
-    return create_event(db, payload)
+    return create_event(db, payload, created_by_user_id=admin.id)
+
+
+@router.post("/submit", response_model=EventResponse, status_code=status.HTTP_201_CREATED)
+def submit_user_event_endpoint(
+    payload: EventCreateRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> Event:
+    return create_event(db, payload, created_by_user_id=current_user.id)
 
 
 @router.get("", response_model=list[EventResponse], status_code=status.HTTP_200_OK)
@@ -87,6 +96,14 @@ def list_public_upcoming_events_endpoint(
         min_price=filters.min_price,
         max_price=filters.max_price,
     )
+
+
+@public_router.get("/events/{event_id}", response_model=EventResponse, status_code=status.HTTP_200_OK)
+def get_public_event_endpoint(
+    event_id: int,
+    db: Session = Depends(get_db),
+) -> Event:
+    return get_event_by_id(db, event_id)
 
 
 @router.get("/{event_id}", response_model=EventResponse, status_code=status.HTTP_200_OK)
