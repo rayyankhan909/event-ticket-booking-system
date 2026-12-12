@@ -31,3 +31,21 @@ The database contains three main tables:
 ## Booking Consistency
 
 Bookings use database transactions and row-level locking to prevent overbooking. Ticket availability is updated only when a booking or cancellation succeeds.
+
+## My AI Usage
+
+This project uses AI tools transparently as engineering collaborators rather than replacements for understanding or ownership.
+
+- **AI Tools Used:**
+  - **ChatGPT:** Used during early requirement analysis and architecture exploration, including drafting and structuring the system architecture and design document.
+  - **Antigravity:** Used inside the development workspace for repository inspection, structuring engineering decision records, test planning, implementation guidance, debugging support, and documentation updates.
+- **How AI Assisted:**
+  - Analyzing the assessment requirements, business rules, and edge cases (such as concurrency-safe booking, price snapshots, and role-based authorization).
+  - Refining the modular monolith architecture, database schema, and API structure documented in [docs/design.md](docs/design.md) and [docs/architecture-decisions.md](docs/architecture-decisions.md).
+  - Planning the Red-Green-Refactor TDD workflow, test cases, and technical documentation.
+- **My Responsibility and Ownership:**
+  - I am responsible for reviewing, understanding, modifying, implementing, and testing every part of the project—including backend logic, database migrations, frontend components, and automated test suites.
+  - AI-generated drafts and suggestions are reviewed critically against the assessment requirements and verified by running tests and inspecting outputs directly rather than accepting them blindly.
+- **Reflection on Benefits and Limitations:**
+  - *Benefits:* AI assistance accelerated requirement breakdown, surfaced important edge cases early (like `SELECT FOR UPDATE` row locking and snapshot pricing), and helped structure clear technical documentation.
+  - *Limitations:* AI suggestions can sometimes introduce unnecessary complexity, overlook workspace-specific constraints, or sound confident even when details need verification. Maintaining strict TDD, reviewing every change, and preserving genuine prompt histories in `prompts/` ensures full accountability and understanding for the technical interview.
