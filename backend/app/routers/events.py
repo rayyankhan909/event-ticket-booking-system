@@ -1,0 +1,63 @@
+from fastapi import APIRouter, Depends, Response, status
+from sqlalchemy.orm import Session
+
+from app.core.database import get_db
+from app.core.dependencies import get_current_user, require_admin
+from app.models.event import Event
+from app.models.user import User
+from app.schemas.event import EventCreateRequest, EventResponse, EventUpdateRequest
+from app.services.event_service import (
+    create_event,
+    delete_event,
+    get_event_by_id,
+    list_upcoming_events,
+    update_event,
+)
+
+router = APIRouter(prefix="/api/events", tags=["Events"])
+
+
+@router.post("", response_model=EventResponse, status_code=status.HTTP_201_CREATED)
+def create_event_endpoint(
+    payload: EventCreateRequest,
+    db: Session = Depends(get_db),
+    _admin: User = Depends(require_admin),
+) -> Event:
+    return create_event(db, payload)
+
+
+@router.get("", response_model=list[EventResponse], status_code=status.HTTP_200_OK)
+def list_upcoming_events_endpoint(
+    db: Session = Depends(get_db),
+    _user: User = Depends(get_current_user),
+) -> list[Event]:
+    return list_upcoming_events(db)
+
+
+@router.get("/{event_id}", response_model=EventResponse, status_code=status.HTTP_200_OK)
+def get_event_endpoint(
+    event_id: int,
+    db: Session = Depends(get_db),
+    _user: User = Depends(get_current_user),
+) -> Event:
+    return get_event_by_id(db, event_id)
+
+
+@router.put("/{event_id}", response_model=EventResponse, status_code=status.HTTP_200_OK)
+def update_event_endpoint(
+    event_id: int,
+    payload: EventUpdateRequest,
+    db: Session = Depends(get_db),
+    _admin: User = Depends(require_admin),
+) -> Event:
+    return update_event(db, event_id, payload)
+
+
+@router.delete("/{event_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_event_endpoint(
+    event_id: int,
+    db: Session = Depends(get_db),
+    _admin: User = Depends(require_admin),
+) -> Response:
+    delete_event(db, event_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
