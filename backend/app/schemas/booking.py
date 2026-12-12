@@ -37,3 +37,15 @@ class BookingResponse(BaseModel):
     booked_at: datetime
     cancelled_at: datetime | None = None
     event: BookingEventSummary
+
+
+class AdminBookingUserSummary(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    full_name: str
+    email: str
+
+
+class AdminBookingResponse(BookingResponse):
+    user: AdminBookingUserSummary

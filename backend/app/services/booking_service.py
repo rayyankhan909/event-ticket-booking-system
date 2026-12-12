@@ -70,6 +70,16 @@ def list_user_bookings(db: Session, *, user_id: int) -> list[Booking]:
     return list(db.scalars(stmt).all())
 
 
+def list_all_bookings(db: Session) -> list[Booking]:
+    """Return all bookings with user and event details for admin oversight."""
+    stmt = (
+        select(Booking)
+        .options(joinedload(Booking.event), joinedload(Booking.user))
+        .order_by(Booking.booked_at.desc(), Booking.id.desc())
+    )
+    return list(db.scalars(stmt).all())
+
+
 def cancel_booking(
     db: Session,
     *,

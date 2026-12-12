@@ -7,8 +7,9 @@ from app.core.database import get_db
 from app.core.dependencies import get_current_user, require_admin
 from app.models.event import Event, EventCategory
 from app.models.user import User
-from app.schemas.event import EventCreateRequest, EventResponse, EventUpdateRequest
+from app.schemas.event import AddSeatsRequest, EventCreateRequest, EventResponse, EventUpdateRequest
 from app.services.event_service import (
+    add_seats_to_event,
     create_event,
     delete_event,
     get_event_by_id,
@@ -88,3 +89,13 @@ def delete_event_endpoint(
 ) -> Response:
     delete_event(db, event_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/{event_id}/add-seats", response_model=EventResponse, status_code=status.HTTP_200_OK)
+def add_seats_endpoint(
+    event_id: int,
+    payload: AddSeatsRequest,
+    db: Session = Depends(get_db),
+    _admin: User = Depends(require_admin),
+) -> Event:
+    return add_seats_to_event(db, event_id, payload.seats)

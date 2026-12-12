@@ -9,3 +9,4 @@ pydantic-settings==2.15.0
 pyjwt==2.15.1
 pytest==9.2.0
 sqlalchemy==2.0.59
+uvicorn==0.54.0

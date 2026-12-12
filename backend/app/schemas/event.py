@@ -44,6 +44,10 @@ class EventUpdateRequest(EventPayloadBase):
     pass
 
 
+class AddSeatsRequest(BaseModel):
+    seats: Annotated[StrictInt, Field(ge=1)]
+
+
 class EventResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

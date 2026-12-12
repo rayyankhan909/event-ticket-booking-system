@@ -55,6 +55,33 @@ def list_upcoming_events(db: Session) -> list[Event]:
     return list(db.scalars(stmt).all())
 
 
+def list_all_events(db: Session) -> list[Event]:
+    """Return all events (including past events) for administrative management."""
+    stmt = select(Event).order_by(Event.event_datetime.desc(), Event.id.desc())
+    return list(db.scalars(stmt).all())
+
+
+def add_seats_to_event(db: Session, event_id: int, seats: int) -> Event:
+    """Atomically add seats to an existing event using a row lock."""
+    try:
+        event = db.scalar(
+            select(Event)
+            .where(Event.id == event_id)
+            .with_for_update()
+        )
+        if event is None:
+            raise NotFoundError(f"Event with id {event_id} was not found.")
+
+        event.available_seats += seats
+        event.updated_at = datetime.now(timezone.utc)
+        db.commit()
+        db.refresh(event)
+        return event
+    except Exception:
+        db.rollback()
+        raise
+
+
 def get_event_by_id(db: Session, event_id: int) -> Event:
     """Retrieve an event by ID or raise NotFoundError."""
     event = db.get(Event, event_id)
