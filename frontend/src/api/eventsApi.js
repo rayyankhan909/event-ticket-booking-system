@@ -1,0 +1,34 @@
+import axiosClient from "./axiosClient";
+
+export const eventsApi = {
+  listUpcoming: async () => {
+    const { data } = await axiosClient.get("/api/events");
+    return data;
+  },
+  search: async (filters = {}) => {
+    const cleanParams = Object.fromEntries(
+      Object.entries(filters).filter(([, v]) => v !== "" && v !== null && v !== undefined)
+    );
+    const { data } = await axiosClient.get("/api/events/search", { params: cleanParams });
+    return data;
+  },
+  getById: async (eventId) => {
+    const { data } = await axiosClient.get(`/api/events/${eventId}`);
+    return data;
+  },
+  create: async (payload) => {
+    const { data } = await axiosClient.post("/api/events", payload);
+    return data;
+  },
+  update: async (eventId, payload) => {
+    const { data } = await axiosClient.put(`/api/events/${eventId}`, payload);
+    return data;
+  },
+  remove: async (eventId) => {
+    await axiosClient.delete(`/api/events/${eventId}`);
+  },
+  addSeats: async (eventId, seats) => {
+    const { data } = await axiosClient.post(`/api/events/${eventId}/add-seats`, { seats });
+    return data;
+  },
+};
