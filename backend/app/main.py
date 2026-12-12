@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.core.database import check_db_connection, get_db
 from app.core.exceptions import register_exception_handlers
+from app.routers import auth as auth_router
 
 
 def create_app() -> FastAPI:
@@ -26,6 +27,7 @@ def create_app() -> FastAPI:
     )
 
     register_exception_handlers(application)
+    application.include_router(auth_router.router)
 
     @application.get("/health", tags=["Health"])
     def health_check() -> dict[str, str]:
