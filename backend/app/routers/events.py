@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends, Query, Response, status
@@ -19,6 +20,19 @@ from app.services.event_service import (
 from app.services.search_service import search_upcoming_events
 
 router = APIRouter(prefix="/api/events", tags=["Events"])
+public_router = APIRouter(prefix="/api/public", tags=["Public"])
+
+
+@dataclass
+class EventSearchParams:
+    q: str | None = Query(default=None)
+    name: str | None = Query(default=None)
+    venue: str | None = Query(default=None)
+    category: EventCategory | None = Query(default=None)
+    start_date: str | None = Query(default=None)
+    end_date: str | None = Query(default=None)
+    min_price: Decimal | None = Query(default=None, ge=Decimal("0.00"))
+    max_price: Decimal | None = Query(default=None, ge=Decimal("0.00"))
 
 
 @router.post("", response_model=EventResponse, status_code=status.HTTP_201_CREATED)
@@ -40,25 +54,38 @@ def list_upcoming_events_endpoint(
 
 @router.get("/search", response_model=list[EventResponse], status_code=status.HTTP_200_OK)
 def search_events_endpoint(
-    name: str | None = Query(default=None),
-    venue: str | None = Query(default=None),
-    category: EventCategory | None = Query(default=None),
-    start_date: str | None = Query(default=None),
-    end_date: str | None = Query(default=None),
-    min_price: Decimal | None = Query(default=None, ge=Decimal("0.00")),
-    max_price: Decimal | None = Query(default=None, ge=Decimal("0.00")),
+    filters: EventSearchParams = Depends(),
     db: Session = Depends(get_db),
     _user: User = Depends(get_current_user),
 ) -> list[Event]:
     return search_upcoming_events(
         db,
-        name=name,
-        venue=venue,
-        category=category,
-        start_date=start_date,
-        end_date=end_date,
-        min_price=min_price,
-        max_price=max_price,
+        q=filters.q,
+        name=filters.name,
+        venue=filters.venue,
+        category=filters.category,
+        start_date=filters.start_date,
+        end_date=filters.end_date,
+        min_price=filters.min_price,
+        max_price=filters.max_price,
+    )
+
+
+@public_router.get("/events", response_model=list[EventResponse], status_code=status.HTTP_200_OK)
+def list_public_upcoming_events_endpoint(
+    filters: EventSearchParams = Depends(),
+    db: Session = Depends(get_db),
+) -> list[Event]:
+    return search_upcoming_events(
+        db,
+        q=filters.q,
+        name=filters.name,
+        venue=filters.venue,
+        category=filters.category,
+        start_date=filters.start_date,
+        end_date=filters.end_date,
+        min_price=filters.min_price,
+        max_price=filters.max_price,
     )
 
 

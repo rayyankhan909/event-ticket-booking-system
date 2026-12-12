@@ -1,7 +1,7 @@
 from datetime import date, datetime, time, timezone
 from decimal import Decimal
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import ValidationBusinessError
@@ -36,6 +36,7 @@ def parse_date_or_datetime(raw: str, *, is_end: bool) -> datetime:
 def search_upcoming_events(
     db: Session,
     *,
+    q: str | None = None,
     name: str | None = None,
     venue: str | None = None,
     category: EventCategory | None = None,
@@ -44,7 +45,7 @@ def search_upcoming_events(
     min_price: Decimal | None = None,
     max_price: Decimal | None = None,
 ) -> list[Event]:
-    """Search upcoming events by name, venue, category, date range, and price range."""
+    """Search upcoming events by keyword, name, venue, category, date range, and price range."""
     start_dt = parse_date_or_datetime(start_date, is_end=False) if start_date else None
     end_dt = parse_date_or_datetime(end_date, is_end=True) if end_date else None
 
@@ -56,6 +57,16 @@ def search_upcoming_events(
     now = datetime.now(timezone.utc)
     stmt = select(Event).where(Event.event_datetime > now)
 
+    if q is not None and q.strip():
+        pattern = f"%{q.strip()}%"
+        stmt = stmt.where(
+            or_(
+                Event.name.ilike(pattern),
+                Event.venue.ilike(pattern),
+                Event.category.ilike(pattern),
+                Event.event_code.ilike(pattern),
+            )
+        )
     if name is not None and name.strip():
         stmt = stmt.where(Event.name.ilike(f"%{name.strip()}%"))
     if venue is not None and venue.strip():

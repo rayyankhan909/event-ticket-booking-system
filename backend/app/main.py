@@ -32,6 +32,7 @@ def create_app() -> FastAPI:
     register_exception_handlers(application)
     application.include_router(auth_router.router)
     application.include_router(events_router.router)
+    application.include_router(events_router.public_router)
     application.include_router(bookings_router.router)
     application.include_router(admin_router.router)
 
