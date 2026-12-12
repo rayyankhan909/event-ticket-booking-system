@@ -43,7 +43,11 @@ export default function LoginPage() {
       } else {
         localStorage.removeItem("onshow_remembered_email");
       }
-      navigate("/", { replace: true });
+      const destination = location.state?.redirectTo || "/";
+      navigate(destination, {
+        replace: true,
+        state: location.state?.openBooking ? { openBooking: true } : null,
+      });
     } catch (err) {
       setError(extractErrorMessage(err, "Login failed. Check your credentials."));
     } finally {

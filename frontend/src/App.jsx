@@ -14,7 +14,9 @@ import RegisterPage from "./pages/RegisterPage";
 
 export function AppRoutes() {
   const location = useLocation();
-  const hideDefaultNavbar = ["/", "/login", "/register", "/account"].includes(location.pathname);
+  const hideDefaultNavbar =
+    ["/", "/login", "/register", "/account"].includes(location.pathname) ||
+    /^\/events\/[^/]+$/.test(location.pathname);
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">

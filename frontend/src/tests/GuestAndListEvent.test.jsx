@@ -60,7 +60,9 @@ describe("Guest Browsing and User Event Listing", () => {
       </MemoryRouter>
     );
 
-    expect(await screen.findByText("Arijit Singh Live")).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Arijit Singh Live" })
+    ).toBeInTheDocument();
     expect(eventsApi.getPublicById).toHaveBeenCalledWith("1");
 
     await user.click(screen.getByRole("button", { name: /book tickets/i }));
