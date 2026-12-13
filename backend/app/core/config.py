@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = Field(default=60, alias="ACCESS_TOKEN_EXPIRE_MINUTES")
     seat_reservation_minutes: int = Field(default=10, alias="SEAT_RESERVATION_MINUTES")
     cors_origins: str = Field(default="http://localhost:5173", alias="CORS_ORIGINS")
+    uploads_dir: str = Field(default=str(BACKEND_DIR / "uploads"), alias="UPLOADS_DIR")
 
     model_config = SettingsConfigDict(
         env_file=str(BACKEND_DIR / ".env"),
@@ -30,6 +31,10 @@ class Settings(BaseSettings):
     @property
     def cors_origins_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+
+    @property
+    def uploads_path(self) -> Path:
+        return Path(self.uploads_dir)
 
 
 @lru_cache

@@ -5,7 +5,9 @@ __pycache__/
 .venv/
 venv/
 .pytest_cache/
+# Coverage and runtime uploads
 .coverage
+backend/uploads/
 
 # Environment variables and secrets
 .env

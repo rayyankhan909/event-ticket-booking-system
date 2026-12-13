@@ -1,5 +1,6 @@
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -39,6 +40,10 @@ def create_app() -> FastAPI:
     application.include_router(payments_router.router)
     application.include_router(seats_router.router)
     application.include_router(admin_router.router)
+
+    uploads_root = settings.uploads_path
+    (uploads_root / "events").mkdir(parents=True, exist_ok=True)
+    application.mount("/uploads", StaticFiles(directory=str(uploads_root)), name="uploads")
 
     @application.get("/health", tags=["Health"])
     def health_check() -> dict[str, str]:

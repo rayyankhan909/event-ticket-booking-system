@@ -1,9 +1,12 @@
 from dataclasses import dataclass
 from decimal import Decimal
+from pathlib import Path
+from uuid import uuid4
 
-from fastapi import APIRouter, Depends, Query, Response, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile, status
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.core.database import get_db
 from app.core.dependencies import get_current_user, require_admin
 from app.models.event import Event, EventCategory
@@ -56,6 +59,29 @@ def create_event_endpoint(
     return create_event(db, payload, created_by_user_id=admin.id)
 
 
+MAX_BANNER_UPLOAD_BYTES = 5 * 1024 * 1024
+ALLOWED_BANNER_CONTENT_TYPES = {
+    "image/png": "png",
+    "image/jpeg": "jpg",
+    "image/jpg": "jpg",
+    "image/webp": "webp",
+    "image/gif": "gif",
+}
+
+
+def _detect_image_extension(content: bytes, content_type: str | None) -> str | None:
+    """Verify image magic bytes and return a normalized safe extension."""
+    if content.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "png"
+    if content.startswith(b"\xff\xd8\xff"):
+        return "jpg"
+    if content.startswith((b"GIF87a", b"GIF89a")):
+        return "gif"
+    if len(content) >= 12 and content[:4] == b"RIFF" and content[8:12] == b"WEBP":
+        return "webp"
+    return None
+
+
 @router.post("/submit", response_model=EventResponse, status_code=status.HTTP_201_CREATED)
 def submit_user_event_endpoint(
     payload: EventCreateRequest,
@@ -63,6 +89,50 @@ def submit_user_event_endpoint(
     current_user: User = Depends(get_current_user),
 ) -> Event:
     return create_event(db, payload, created_by_user_id=current_user.id)
+
+
+@router.post("/upload-banner", status_code=status.HTTP_201_CREATED)
+async def upload_event_banner_endpoint(
+    file: UploadFile = File(...),
+    _current_user: User = Depends(get_current_user),
+) -> dict[str, str]:
+    """Validate and store a host-uploaded event banner image locally."""
+    content_type = (file.content_type or "").lower()
+    if content_type and content_type not in ALLOWED_BANNER_CONTENT_TYPES:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="Unsupported image format. Upload PNG, JPG, WEBP, or GIF.",
+        )
+
+    content = await file.read(MAX_BANNER_UPLOAD_BYTES + 1)
+    if not content:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="Uploaded image file is empty.",
+        )
+    if len(content) > MAX_BANNER_UPLOAD_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="Image size must not exceed 5 MB.",
+        )
+
+    detected_ext = _detect_image_extension(content, content_type)
+    if detected_ext is None:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="Invalid image file. Upload a valid PNG, JPG, WEBP, or GIF image.",
+        )
+
+    events_upload_dir: Path = get_settings().uploads_path / "events"
+    events_upload_dir.mkdir(parents=True, exist_ok=True)
+    filename = f"{uuid4().hex}.{detected_ext}"
+    destination = events_upload_dir / filename
+    destination.write_bytes(content)
+
+    return {
+        "url": f"/uploads/events/{filename}",
+        "filename": filename,
+    }
 
 
 @router.get("", response_model=list[EventResponse], status_code=status.HTTP_200_OK)

@@ -110,9 +110,11 @@ class EventPayloadBase(BaseModel):
         cleaned = _strip_optional(value)
         if cleaned is None:
             return None
-        allowed_prefixes = ("/images/", "https://", "http://", "data:image/")
+        allowed_prefixes = ("/images/", "/uploads/", "https://", "http://", "data:image/")
         if not cleaned.startswith(allowed_prefixes):
-            raise ValueError("Banner image must be an image URL, local /images/ path, or image data URL.")
+            raise ValueError(
+                "Banner image must be an image URL, local /images/ or /uploads/ path, or image data URL."
+            )
         return cleaned
 
     @field_validator("artists")
