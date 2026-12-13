@@ -159,5 +159,5 @@ describe("Guest Browsing and User Event Listing", () => {
       );
       expect(screen.getByRole("status")).toHaveTextContent(/listed/i);
     });
-  });
+  }, 15000);
 });

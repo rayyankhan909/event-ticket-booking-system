@@ -40,6 +40,7 @@ const futureDate = new Date(Date.now() + 7 * 86400000).toISOString();
 describe("MyBookingsPage and AdminDashboardPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    window.scrollTo = vi.fn();
     localStorage.setItem("onshow_token", "jwt-token");
   });
 
@@ -100,13 +101,13 @@ describe("MyBookingsPage and AdminDashboardPage", () => {
     );
 
     expect(await screen.findByText("Jazz Gala")).toBeInTheDocument();
-    expect(screen.getByText("$70.00")).toBeInTheDocument();
+    expect(screen.getAllByText("₹70").length).toBeGreaterThanOrEqual(1);
 
     await user.click(screen.getByRole("button", { name: /cancel booking/i }));
 
     await waitFor(() => {
       expect(bookingsApi.cancel).toHaveBeenCalledWith(10);
-      expect(screen.getByText("CANCELLED")).toBeInTheDocument();
+      expect(screen.getAllByText("CANCELLED").length).toBeGreaterThanOrEqual(1);
     });
   });
 

@@ -17,9 +17,17 @@ import RegisterPage from "./pages/RegisterPage";
 export function AppRoutes() {
   const location = useLocation();
   const hideDefaultNavbar =
-    ["/", "/login", "/register", "/account", "/list-event", "/host-event", "/hosted-events"].includes(
-      location.pathname
-    ) ||
+    [
+      "/",
+      "/login",
+      "/register",
+      "/account",
+      "/list-event",
+      "/host-event",
+      "/hosted-events",
+      "/my-bookings",
+      "/my-tickets",
+    ].includes(location.pathname) ||
     /^\/events\/[^/]+$/.test(location.pathname) ||
     /^\/hosted-events\/[^/]+(\/settings)?$/.test(location.pathname);
 
@@ -83,6 +91,14 @@ export function AppRoutes() {
           />
           <Route
             path="/my-bookings"
+            element={
+              <ProtectedRoute>
+                <MyBookingsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/my-tickets"
             element={
               <ProtectedRoute>
                 <MyBookingsPage />
