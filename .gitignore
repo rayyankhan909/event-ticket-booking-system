@@ -7,7 +7,8 @@ venv/
 .pytest_cache/
 # Coverage and runtime uploads
 .coverage
-backend/uploads/
+backend/uploads/*
+!backend/uploads/events/
 
 # Environment variables and secrets
 .env
