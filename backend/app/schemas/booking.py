@@ -21,13 +21,17 @@ class BookingEventSummary(BaseModel):
     venue: str
     category: EventCategory
     event_datetime: datetime
+    end_datetime: datetime | None = None
     ticket_price: Decimal
+    banner_image: str | None = None
+    city: str | None = None
 
 
 class BookingResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
+    booking_reference: str
     user_id: int
     event_id: int
     ticket_count: int

@@ -25,6 +25,12 @@ class Booking(Base):
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    booking_reference: Mapped[str] = mapped_column(
+        String(16),
+        nullable=False,
+        unique=True,
+        index=True,
+    )
     user_id: Mapped[int] = mapped_column(
         Integer,
         ForeignKey("users.id", ondelete="RESTRICT"),
