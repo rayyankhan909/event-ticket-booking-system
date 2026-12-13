@@ -8,14 +8,25 @@ from app.core.database import get_db
 from app.core.dependencies import get_current_user, require_admin
 from app.models.event import Event, EventCategory
 from app.models.user import User
-from app.schemas.event import AddSeatsRequest, EventCreateRequest, EventResponse, EventUpdateRequest
+from app.schemas.event import (
+    AddSeatsRequest,
+    EventCreateRequest,
+    EventResponse,
+    EventUpdateRequest,
+    HostedEventDetailResponse,
+    HostedEventSummaryResponse,
+)
 from app.services.event_service import (
+    add_seats_for_hosted_event,
     add_seats_to_event,
     create_event,
     delete_event,
     get_event_by_id,
+    get_hosted_event_detail,
+    list_hosted_events_for_user,
     list_upcoming_events,
     update_event,
+    update_hosted_event,
 )
 from app.services.search_service import search_upcoming_events
 
@@ -78,6 +89,59 @@ def search_events_endpoint(
         min_price=filters.min_price,
         max_price=filters.max_price,
     )
+
+
+@router.get(
+    "/hosted/me",
+    response_model=list[HostedEventSummaryResponse],
+    status_code=status.HTTP_200_OK,
+)
+def list_my_hosted_events_endpoint(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> list[dict]:
+    return list_hosted_events_for_user(db, current_user.id)
+
+
+@router.get(
+    "/hosted/{event_id}",
+    response_model=HostedEventDetailResponse,
+    status_code=status.HTTP_200_OK,
+)
+def get_my_hosted_event_detail_endpoint(
+    event_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> dict:
+    return get_hosted_event_detail(db, event_id, current_user)
+
+
+@router.put(
+    "/hosted/{event_id}",
+    response_model=EventResponse,
+    status_code=status.HTTP_200_OK,
+)
+def update_my_hosted_event_endpoint(
+    event_id: int,
+    payload: EventUpdateRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> Event:
+    return update_hosted_event(db, event_id, payload, current_user)
+
+
+@router.post(
+    "/hosted/{event_id}/add-seats",
+    response_model=EventResponse,
+    status_code=status.HTTP_200_OK,
+)
+def add_seats_to_my_hosted_event_endpoint(
+    event_id: int,
+    payload: AddSeatsRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> Event:
+    return add_seats_for_hosted_event(db, event_id, payload.seats, current_user)
 
 
 @public_router.get("/events", response_model=list[EventResponse], status_code=status.HTTP_200_OK)
