@@ -33,6 +33,7 @@ def book_event_tickets_endpoint(
         user_id=current_user.id,
         event_id=event_id,
         ticket_count=payload.tickets,
+        seat_ids=payload.seat_ids,
     )
 
 

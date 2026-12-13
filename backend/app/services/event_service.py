@@ -3,13 +3,22 @@ from decimal import Decimal
 
 from sqlalchemy import case, func, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.core.exceptions import ConflictError, ForbiddenError, NotFoundError
 from app.models.booking import Booking, BookingStatus
 from app.models.event import Event
+from app.models.seat import EventSeat, SeatingType
 from app.models.user import User, UserRole
 from app.schemas.event import EventCreateRequest, EventUpdateRequest
+from app.services.seat_service import (
+    build_seat_availability,
+    compute_lowest_section_price,
+    generate_seats_for_event,
+    release_expired_seat_reservations,
+    serialize_seating_sections,
+    sync_event_seats_on_update,
+)
 
 
 def _ensure_unique_event_code(
@@ -61,6 +70,12 @@ def create_event(
 ) -> Event:
     """Create a new event after verifying event_code uniqueness."""
     _ensure_unique_event_code(db, payload.event_code)
+    is_assigned = payload.seating_type == SeatingType.ASSIGNED and payload.seating_sections
+    starting_price = (
+        compute_lowest_section_price(payload.seating_sections)
+        if is_assigned
+        else payload.ticket_price
+    )
     event = Event(
         event_code=payload.event_code,
         name=payload.name,
@@ -68,7 +83,7 @@ def create_event(
         category=payload.category.value,
         event_datetime=payload.event_datetime,
         end_datetime=payload.end_datetime,
-        ticket_price=payload.ticket_price,
+        ticket_price=starting_price if starting_price is not None else payload.ticket_price,
         available_seats=payload.available_seats,
         total_seats=payload.available_seats,
         description=payload.description,
@@ -84,10 +99,15 @@ def create_event(
         contact_phone=payload.contact_phone,
         cancellation_policy=payload.cancellation_policy,
         ticket_tiers=_serialize_tiers(payload),
+        seating_type=payload.seating_type.value,
+        seating_sections=serialize_seating_sections(payload.seating_sections) if is_assigned else None,
         created_by_user_id=created_by_user_id,
     )
     db.add(event)
     try:
+        db.flush()
+        if is_assigned and payload.seating_sections:
+            generate_seats_for_event(db, event=event, sections=payload.seating_sections)
         db.commit()
     except IntegrityError as exc:
         db.rollback()
@@ -123,6 +143,10 @@ def add_seats_to_event(db: Session, event_id: int, seats: int) -> Event:
         )
         if event is None:
             raise NotFoundError(f"Event with id {event_id} was not found.")
+        if event.seating_type == SeatingType.ASSIGNED.value:
+            raise ConflictError(
+                "For assigned-seating events, add new rows or seats through Event Settings."
+            )
 
         event.available_seats += seats
         event.total_seats += seats
@@ -177,6 +201,7 @@ def _apply_event_updates(db: Session, event: Event, payload: EventUpdateRequest)
 
     if "ticket_tiers" in payload.model_fields_set:
         event.ticket_tiers = _serialize_tiers(payload)
+    sync_event_seats_on_update(db, event=event, payload=payload)
     event.updated_at = datetime.now(timezone.utc)
 
     try:
@@ -265,6 +290,8 @@ def _to_hosted_summary_dict(event: Event, stats: tuple[int, int, Decimal]) -> di
         "contact_phone": event.contact_phone,
         "cancellation_policy": event.cancellation_policy,
         "ticket_tiers": event.ticket_tiers,
+        "seating_type": event.seating_type,
+        "seating_sections": event.seating_sections,
         "created_by_user_id": event.created_by_user_id,
         "created_at": event.created_at,
         "updated_at": event.updated_at,
@@ -301,7 +328,7 @@ def get_hosted_event_detail(db: Session, event_id: int, actor: User) -> dict:
     bookings = list(
         db.scalars(
             select(Booking)
-            .options(joinedload(Booking.user))
+            .options(joinedload(Booking.user), selectinload(Booking.seats))
             .where(Booking.event_id == event.id)
             .order_by(Booking.booked_at.desc(), Booking.id.desc())
         ).all()
@@ -316,9 +343,34 @@ def get_hosted_event_detail(db: Session, event_id: int, actor: User) -> dict:
             "status": booking.status,
             "booked_at": booking.booked_at,
             "cancelled_at": booking.cancelled_at,
+            "seats": [
+                {
+                    "id": bs.id,
+                    "section_name": bs.section_name,
+                    "seat_category": bs.seat_category,
+                    "row_label": bs.row_label,
+                    "seat_number": bs.seat_number,
+                    "price_at_booking": bs.price_at_booking,
+                }
+                for bs in (booking.seats or [])
+            ],
         }
         for booking in bookings
     ]
+    if event.seating_type == SeatingType.ASSIGNED.value:
+        if release_expired_seat_reservations(db, event_id=event.id):
+            db.commit()
+        seats = list(
+            db.scalars(
+                select(EventSeat)
+                .where(EventSeat.event_id == event.id)
+                .order_by(EventSeat.seat_order.asc(), EventSeat.id.asc())
+            ).all()
+        )
+        summary["seat_availability"] = build_seat_availability(seats)
+        summary["available_seats"] = summary["seat_availability"]["available_seats"]
+    else:
+        summary["seat_availability"] = None
     return summary
 
 

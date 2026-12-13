@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     jwt_secret_key: str = Field(..., alias="JWT_SECRET_KEY")
     jwt_algorithm: str = Field(default="HS256", alias="JWT_ALGORITHM")
     access_token_expire_minutes: int = Field(default=60, alias="ACCESS_TOKEN_EXPIRE_MINUTES")
+    seat_reservation_minutes: int = Field(default=10, alias="SEAT_RESERVATION_MINUTES")
     cors_origins: str = Field(default="http://localhost:5173", alias="CORS_ORIGINS")
 
     model_config = SettingsConfigDict(

@@ -99,23 +99,33 @@ def generate_ticket_pdf(booking: Booking) -> bytes:
     pdf.setStrokeColor(colors.HexColor("#E2E8F0"))
     pdf.line(box_x + 22, box_y + box_h - 116, box_x + box_w - 195, box_y + box_h - 116)
 
+    assigned_seats_text = (
+        ", ".join(
+            f"{bs.section_name} (Row {bs.row_label}, Seat {bs.seat_number})"
+            for bs in (booking.seats or [])
+        )
+        if getattr(booking, "seats", None)
+        else "General Admission"
+    )
+
     details = [
         ("Booking Reference", booking.booking_reference),
         ("Attendee", attendee_name[:32]),
         ("Tickets Booked", f"{booking.ticket_count} Ticket(s)"),
+        ("Assigned Seats", assigned_seats_text[:48]),
         ("Price Per Ticket", f"INR {booking.price_per_ticket}"),
         ("Total Amount Paid", f"INR {booking.total_amount}"),
         ("Booked On", booked_dt),
     ]
-    y_cursor = box_y + box_h - 142
+    y_cursor = box_y + box_h - 140
     for label, value in details:
         pdf.setFillColor(colors.HexColor("#64748B"))
         pdf.setFont("Helvetica", 9.5)
         pdf.drawString(box_x + 22, y_cursor, label)
         pdf.setFillColor(colors.HexColor("#0F172A"))
-        pdf.setFont("Helvetica-Bold", 11)
+        pdf.setFont("Helvetica-Bold", 10.5)
         pdf.drawString(box_x + 150, y_cursor, str(value))
-        y_cursor -= 24
+        y_cursor -= 21
 
     # Vertical dashed divider + QR Code stub on right
     qr_x = box_x + box_w - 175

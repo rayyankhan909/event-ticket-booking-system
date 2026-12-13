@@ -34,6 +34,7 @@ def initiate_demo_payment_endpoint(
         user_id=current_user.id,
         event_id=payload.event_id,
         ticket_count=payload.tickets,
+        seat_ids=payload.seat_ids,
     )
 
 

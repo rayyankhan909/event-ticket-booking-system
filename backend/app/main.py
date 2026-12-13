@@ -10,6 +10,7 @@ from app.routers import auth as auth_router
 from app.routers import bookings as bookings_router
 from app.routers import events as events_router
 from app.routers import payments as payments_router
+from app.routers import seats as seats_router
 
 
 def create_app() -> FastAPI:
@@ -36,6 +37,7 @@ def create_app() -> FastAPI:
     application.include_router(events_router.public_router)
     application.include_router(bookings_router.router)
     application.include_router(payments_router.router)
+    application.include_router(seats_router.router)
     application.include_router(admin_router.router)
 
     @application.get("/health", tags=["Health"])

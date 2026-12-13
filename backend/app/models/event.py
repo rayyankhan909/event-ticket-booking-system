@@ -35,6 +35,10 @@ class Event(Base):
             "category IN ('concert', 'conference', 'sports', 'theatre')",
             name="ck_events_category",
         ),
+        CheckConstraint(
+            "seating_type IN ('general_admission', 'assigned')",
+            name="ck_events_seating_type",
+        ),
         CheckConstraint("ticket_price >= 0", name="ck_events_ticket_price_non_negative"),
         CheckConstraint("available_seats >= 0", name="ck_events_available_seats_non_negative"),
         CheckConstraint("total_seats >= 0", name="ck_events_total_seats_non_negative"),
@@ -63,6 +67,13 @@ class Event(Base):
     contact_phone: Mapped[str | None] = mapped_column(String(30), nullable=True)
     cancellation_policy: Mapped[str | None] = mapped_column(String(120), nullable=True)
     ticket_tiers: Mapped[list[dict] | None] = mapped_column(JSON, nullable=True)
+    seating_type: Mapped[str] = mapped_column(
+        String(30),
+        nullable=False,
+        default="general_admission",
+        server_default="general_admission",
+    )
+    seating_sections: Mapped[list[dict] | None] = mapped_column(JSON, nullable=True)
     created_by_user_id: Mapped[int | None] = mapped_column(
         Integer,
         ForeignKey("users.id", ondelete="SET NULL"),

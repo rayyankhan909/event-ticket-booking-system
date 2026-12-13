@@ -5,6 +5,8 @@ from typing import Annotated
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, field_validator, model_validator
 
 from app.models.event import EventCategory
+from app.models.seat import SeatingType
+from app.schemas.seat import BookingSeatSummary, SeatAvailabilitySummary, SeatingSectionConfig
 
 
 def ensure_utc_datetime(value: datetime) -> datetime:
@@ -56,6 +58,8 @@ class EventPayloadBase(BaseModel):
     contact_phone: str | None = Field(default=None, max_length=30)
     cancellation_policy: str | None = Field(default=None, max_length=120)
     ticket_tiers: list[TicketTierSchema] | None = Field(default=None, max_length=20)
+    seating_type: SeatingType = SeatingType.GENERAL_ADMISSION
+    seating_sections: list[SeatingSectionConfig] | None = Field(default=None, max_length=12)
 
     @field_validator("event_code", "name", "venue")
     @classmethod
@@ -138,7 +142,16 @@ class EventPayloadBase(BaseModel):
     def validate_dates_and_tiers(self) -> "EventPayloadBase":
         if self.end_datetime is not None and self.end_datetime < self.event_datetime:
             raise ValueError("End date and time cannot be earlier than the start date and time.")
-        if self.ticket_tiers:
+        if self.seating_type == SeatingType.ASSIGNED:
+            if not self.seating_sections:
+                raise ValueError("Assigned seating events must define at least one seating section.")
+            section_names: set[str] = set()
+            for section in self.seating_sections:
+                sec_key = section.name.lower()
+                if sec_key in section_names:
+                    raise ValueError(f"Duplicate seating section name '{section.name}'.")
+                section_names.add(sec_key)
+        elif self.ticket_tiers:
             tier_total = sum(tier.quantity for tier in self.ticket_tiers)
             if tier_total != self.available_seats:
                 raise ValueError(
@@ -148,7 +161,17 @@ class EventPayloadBase(BaseModel):
 
 
 class EventCreateRequest(EventPayloadBase):
-    pass
+    @model_validator(mode="after")
+    def validate_assigned_capacity_on_create(self) -> "EventCreateRequest":
+        if self.seating_type == SeatingType.ASSIGNED and self.seating_sections:
+            generated_total = sum(
+                len(section.rows) * section.seats_per_row for section in self.seating_sections
+            )
+            if generated_total != self.available_seats:
+                raise ValueError(
+                    f"Available seats ({self.available_seats}) must equal total generated seats ({generated_total})."
+                )
+        return self
 
 
 class EventUpdateRequest(EventPayloadBase):
@@ -185,6 +208,8 @@ class EventResponse(BaseModel):
     contact_phone: str | None = None
     cancellation_policy: str | None = None
     ticket_tiers: list[dict] | None = None
+    seating_type: str = "general_admission"
+    seating_sections: list[dict] | None = None
     created_by_user_id: int | None = None
     created_at: datetime
     updated_at: datetime
@@ -205,7 +230,9 @@ class HostedBookingRecordResponse(BaseModel):
     status: str
     booked_at: datetime
     cancelled_at: datetime | None = None
+    seats: list[BookingSeatSummary] = Field(default_factory=list)
 
 
 class HostedEventDetailResponse(HostedEventSummaryResponse):
     bookings: list[HostedBookingRecordResponse] = Field(default_factory=list)
+    seat_availability: SeatAvailabilitySummary | None = None

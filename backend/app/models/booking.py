@@ -60,3 +60,9 @@ class Booking(Base):
 
     user = relationship("User")
     event = relationship("Event")
+    seats = relationship(
+        "BookingSeat",
+        back_populates="booking",
+        cascade="all, delete-orphan",
+        order_by="BookingSeat.id",
+    )
