@@ -21,6 +21,7 @@ from app.services.event_service import (
     add_seats_to_event,
     create_event,
     delete_event,
+    delete_hosted_event,
     get_event_by_id,
     get_hosted_event_detail,
     list_hosted_events_for_user,
@@ -142,6 +143,16 @@ def add_seats_to_my_hosted_event_endpoint(
     current_user: User = Depends(get_current_user),
 ) -> Event:
     return add_seats_for_hosted_event(db, event_id, payload.seats, current_user)
+
+
+@router.delete("/hosted/{event_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_my_hosted_event_endpoint(
+    event_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> Response:
+    delete_hosted_event(db, event_id, current_user)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @public_router.get("/events", response_model=list[EventResponse], status_code=status.HTTP_200_OK)

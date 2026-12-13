@@ -156,31 +156,26 @@ def _apply_event_updates(db: Session, event: Event, payload: EventUpdateRequest)
     event.ticket_price = payload.ticket_price
     event.available_seats = payload.available_seats
     event.total_seats = sold_tickets + payload.available_seats
-    if payload.description is not None:
-        event.description = payload.description
-    if payload.banner_image is not None:
-        event.banner_image = payload.banner_image
-    if payload.artists is not None:
-        event.artists = payload.artists
-    if payload.venue_type is not None:
-        event.venue_type = payload.venue_type
-    if payload.full_address is not None:
-        event.full_address = payload.full_address
-    if payload.city is not None:
-        event.city = payload.city
-    if payload.state is not None:
-        event.state = payload.state
-    if payload.pin_code is not None:
-        event.pin_code = payload.pin_code
-    if payload.organizer_name is not None:
-        event.organizer_name = payload.organizer_name
-    if payload.contact_email is not None:
-        event.contact_email = payload.contact_email
-    if payload.contact_phone is not None:
-        event.contact_phone = payload.contact_phone
-    if payload.cancellation_policy is not None:
-        event.cancellation_policy = payload.cancellation_policy
-    if payload.ticket_tiers is not None:
+
+    optional_fields = (
+        "description",
+        "banner_image",
+        "artists",
+        "venue_type",
+        "full_address",
+        "city",
+        "state",
+        "pin_code",
+        "organizer_name",
+        "contact_email",
+        "contact_phone",
+        "cancellation_policy",
+    )
+    for field_name in optional_fields:
+        if field_name in payload.model_fields_set:
+            setattr(event, field_name, getattr(payload, field_name))
+
+    if "ticket_tiers" in payload.model_fields_set:
         event.ticket_tiers = _serialize_tiers(payload)
     event.updated_at = datetime.now(timezone.utc)
 
@@ -199,10 +194,9 @@ def update_event(db: Session, event_id: int, payload: EventUpdateRequest) -> Eve
     return _apply_event_updates(db, event, payload)
 
 
-def delete_event(db: Session, event_id: int) -> None:
-    """Delete an event if it exists and has no associated bookings."""
-    event = get_event_by_id(db, event_id)
-    has_bookings = db.scalar(select(Booking.id).where(Booking.event_id == event_id).limit(1))
+def _delete_event_if_unbooked(db: Session, event: Event) -> None:
+    """Delete an event record only if no bookings are associated with it."""
+    has_bookings = db.scalar(select(Booking.id).where(Booking.event_id == event.id).limit(1))
     if has_bookings is not None:
         raise ConflictError("Cannot delete an event that has existing bookings.")
 
@@ -212,6 +206,12 @@ def delete_event(db: Session, event_id: int) -> None:
     except IntegrityError as exc:
         db.rollback()
         raise ConflictError("Cannot delete an event that has existing bookings.") from exc
+
+
+def delete_event(db: Session, event_id: int) -> None:
+    """Delete an event if it exists and has no associated bookings."""
+    event = get_event_by_id(db, event_id)
+    _delete_event_if_unbooked(db, event)
 
 
 def _aggregate_sales_by_event_ids(
@@ -339,3 +339,10 @@ def add_seats_for_hosted_event(db: Session, event_id: int, seats: int, actor: Us
     event = get_event_by_id(db, event_id)
     _ensure_event_owner_or_admin(event, actor)
     return add_seats_to_event(db, event_id, seats)
+
+
+def delete_hosted_event(db: Session, event_id: int, actor: User) -> None:
+    """Delete a hosted event after verifying ownership/ADMIN and checking booking constraints."""
+    event = get_event_by_id(db, event_id)
+    _ensure_event_owner_or_admin(event, actor)
+    _delete_event_if_unbooked(db, event)

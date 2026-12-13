@@ -184,6 +184,85 @@ def test_user_cannot_retrieve_or_modify_another_users_hosted_event_and_admin_kee
     assert client.get(f"/api/events/hosted/{event_id}", headers=admin_headers).status_code == 200
 
 
+def test_hosted_event_delete_ownership_and_booking_protection(
+    client: TestClient,
+    create_user,
+    admin_headers: dict[str, str],
+) -> None:
+    owner = create_user(full_name="Delete Owner", email="delowner@example.com")
+    intruder = create_user(full_name="Delete Intruder", email="delintruder@example.com")
+    attendee = create_user(full_name="Delete Attendee", email="delattendee@example.com")
+    owner_headers = _auth_header_for(owner)
+    intruder_headers = _auth_header_for(intruder)
+    attendee_headers = _auth_header_for(attendee)
+
+    # Create two events for owner
+    unbooked_res = client.post(
+        "/api/events/submit",
+        json=_sample_host_payload("DEL-EMPTY", "Unbooked Hosted Event"),
+        headers=owner_headers,
+    )
+    assert unbooked_res.status_code == 201
+    unbooked_id = unbooked_res.json()["id"]
+
+    booked_res = client.post(
+        "/api/events/submit",
+        json=_sample_host_payload("DEL-BOOKED", "Booked Hosted Event"),
+        headers=owner_headers,
+    )
+    assert booked_res.status_code == 201
+    booked_id = booked_res.json()["id"]
+
+    # Book a ticket on booked_id
+    booking = client.post(
+        f"/api/events/{booked_id}/book",
+        json={"tickets": 2},
+        headers=attendee_headers,
+    )
+    assert booking.status_code == 201
+
+    # Guest cannot delete
+    assert client.delete(f"/api/events/hosted/{unbooked_id}").status_code == 401
+    # Another user cannot delete
+    assert client.delete(f"/api/events/hosted/{unbooked_id}", headers=intruder_headers).status_code == 403
+    # Owner cannot delete event with existing bookings
+    conflict = client.delete(f"/api/events/hosted/{booked_id}", headers=owner_headers)
+    assert conflict.status_code == 409
+    assert client.get(f"/api/events/hosted/{booked_id}", headers=owner_headers).status_code == 200
+
+    # Owner CAN delete event with no bookings
+    deleted = client.delete(f"/api/events/hosted/{unbooked_id}", headers=owner_headers)
+    assert deleted.status_code == 204
+    assert client.get(f"/api/events/hosted/{unbooked_id}", headers=owner_headers).status_code == 404
+
+    # Updating booked event price preserves historical booking totals and does not duplicate event
+    updated_payload = _sample_host_payload("DEL-BOOKED", "Updated Booked Name")
+    updated_payload["ticket_price"] = "4999.00"
+    updated_payload["available_seats"] = 98
+    updated_payload["ticket_tiers"] = [
+        {"name": "General Access", "price": "4999.00", "quantity": 78},
+        {"name": "VIP Pass", "price": "5999.00", "quantity": 20},
+    ]
+    upd = client.put(f"/api/events/hosted/{booked_id}", json=updated_payload, headers=owner_headers)
+    assert upd.status_code == 200
+    assert upd.json()["id"] == booked_id
+
+    hosted_list = client.get("/api/events/hosted/me", headers=owner_headers).json()
+    assert len(hosted_list) == 1
+    assert hosted_list[0]["total_revenue"] == "5998.00"
+    assert hosted_list[0]["total_seats"] == 100
+
+    # Admin can still use admin endpoints
+    admin_create = client.post(
+        "/api/events",
+        json=_sample_host_payload("ADM-DEL", "Admin Created"),
+        headers=admin_headers,
+    )
+    assert admin_create.status_code == 201
+    assert client.delete(f"/api/events/{admin_create.json()['id']}", headers=admin_headers).status_code == 204
+
+
+
 def test_invalid_hosted_event_data_is_rejected(
     client: TestClient,
     user_headers: dict[str, str],
