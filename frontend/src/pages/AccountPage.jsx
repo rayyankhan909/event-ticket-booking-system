@@ -5,10 +5,11 @@ import { bookingsApi } from "../api/bookingsApi";
 import { eventsApi } from "../api/eventsApi";
 import LoadingSpinner from "../components/LoadingSpinner";
 import StatusBanner from "../components/StatusBanner";
+import HomeFooter from "../components/homepage/HomeFooter";
 import HomeHeader from "../components/homepage/HomeHeader";
 import UserAvatar from "../components/profile/UserAvatar";
 import { useAuth } from "../context/AuthContext";
-import { getCategoryTheme } from "../utils/eventMedia";
+import { applyImageFallback, getCategoryTheme, resolveEventImageUrl } from "../utils/eventMedia";
 import { formatEventDate, formatINR, isPastEvent } from "../utils/formatters";
 
 const ACCOUNT_TABS = [
@@ -170,14 +171,18 @@ export default function AccountPage() {
               <p className="mb-3 text-xs font-semibold text-slate-500">Explore Trending Events</p>
               <div className="flex flex-wrap justify-center gap-2.5">
                 {trendingEvents.map((evt) => {
-                  const theme = getCategoryTheme(evt.category);
                   return (
                     <Link
                       key={evt.id}
                       to={`/events/${evt.id}`}
-                      className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-xs hover:border-violet-300"
+                      className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-xs transition hover:border-violet-300"
                     >
-                      <span className={`h-5 w-7 rounded bg-gradient-to-br ${theme.bg}`} />
+                      <img
+                        src={resolveEventImageUrl(evt.banner_image, evt.category)}
+                        alt={evt.name}
+                        className="h-5 w-7 rounded object-cover"
+                        onError={(e) => applyImageFallback(e, evt.category)}
+                      />
                       <span>{evt.name}</span>
                     </Link>
                   );
@@ -285,7 +290,7 @@ export default function AccountPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f6f6fb] text-slate-900">
+    <div className="flex min-h-screen flex-col bg-[#f6f6fb] text-slate-900">
       <HomeHeader
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
@@ -307,7 +312,7 @@ export default function AccountPage() {
         onScrollMobileApp={() => navigate("/", { state: { scrollTo: "mobile-app" } })}
       />
 
-      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+      <div className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
         <div className="grid gap-6 lg:grid-cols-12">
           {/* Left Navigation Panel */}
           <aside className="h-fit rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-4 xl:col-span-3">
@@ -537,6 +542,11 @@ export default function AccountPage() {
           </section>
         </div>
       </div>
+
+      <HomeFooter
+        onSelectCategory={() => navigate("/", { state: { scrollTo: "explore-events" } })}
+        onSelectCity={() => navigate("/", { state: { scrollTo: "explore-events" } })}
+      />
     </div>
   );
 }

@@ -1,12 +1,12 @@
 import { Link } from "react-router-dom";
-import { getCategoryTheme } from "../../utils/eventMedia";
+import { applyImageFallback, getCategoryTheme, resolveEventImageUrl } from "../../utils/eventMedia";
 import { CATEGORY_BADGE_STYLES, formatCardDateRange } from "../../utils/exploreFilters";
 import { formatINR, isPastEvent } from "../../utils/formatters";
 
 export default function ExploreEventCard({ event, viewMode = "grid", onBook }) {
   const theme = getCategoryTheme(event.category);
   const badgeStyle = CATEGORY_BADGE_STYLES[event.category] || "bg-violet-100 text-violet-700";
-  const bannerSrc = event.banner_image || theme.image;
+  const bannerSrc = resolveEventImageUrl(event.banner_image, event.category);
 
   const soldOut = Number(event.available_seats ?? 0) <= 0;
   const started = isPastEvent(event.event_datetime);
@@ -39,10 +39,8 @@ export default function ExploreEventCard({ event, viewMode = "grid", onBook }) {
         <img
           src={bannerSrc}
           alt={event.name}
-          className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-          onError={(e) => {
-            e.currentTarget.style.display = "none";
-          }}
+          className="h-full w-full object-cover transition duration-300 ease-out group-hover:scale-105"
+          onError={(e) => applyImageFallback(e, event.category)}
         />
       </Link>
 

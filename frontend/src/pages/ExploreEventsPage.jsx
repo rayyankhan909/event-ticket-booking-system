@@ -261,7 +261,7 @@ export default function ExploreEventsPage() {
   const headingCity = selectedCity || "New Delhi";
 
   return (
-    <div id="explore-page-top" className="min-h-screen bg-white text-slate-900">
+    <div id="explore-page-top" className="flex min-h-screen flex-col bg-white text-slate-900">
       <HomeHeader
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
@@ -279,7 +279,7 @@ export default function ExploreEventsPage() {
         onScrollMobileApp={() => navigate("/", { state: { scrollTo: "mobile-app" } })}
       />
 
-      <main className="mx-auto max-w-7xl px-4 py-5 sm:px-6">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 sm:px-6">
         <nav aria-label="Breadcrumb" className="mb-4 flex items-center gap-1.5 text-xs text-slate-500">
           <Link to="/" className="font-medium hover:text-violet-700">
             Home

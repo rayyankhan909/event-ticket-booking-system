@@ -50,12 +50,12 @@ export default function BookingModal({ event, onClose }) {
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/55 p-4"
+      className="onshow-backdrop-in fixed inset-0 z-40 flex items-center justify-center bg-slate-950/55 p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="booking-modal-title"
     >
-      <div className="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl">
+      <div className="onshow-modal-in w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl">
         <div className="bg-gradient-to-r from-[#5b21b6] via-[#7c3aed] to-[#f25c3b] px-6 py-4 text-white">
           <div className="flex items-start justify-between gap-4">
             <div>

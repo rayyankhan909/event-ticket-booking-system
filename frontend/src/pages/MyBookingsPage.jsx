@@ -9,7 +9,7 @@ import HomeFooter from "../components/homepage/HomeFooter";
 import HomeHeader from "../components/homepage/HomeHeader";
 import UserAvatar from "../components/profile/UserAvatar";
 import { useAuth } from "../context/AuthContext";
-import { getCategoryTheme } from "../utils/eventMedia";
+import { applyImageFallback, getCategoryTheme, resolveEventImageUrl } from "../utils/eventMedia";
 import {
   formatEventDate,
   formatINR,
@@ -206,10 +206,10 @@ export default function MyBookingsPage() {
     : "#";
 
   return (
-    <div className="min-h-screen bg-[#f6f6fb] text-slate-900">
+    <div className="flex min-h-screen flex-col bg-[#f6f6fb] text-slate-900">
       <HomeHeader {...headerProps} />
 
-      <div className="mx-auto max-w-6xl px-4 pb-12 pt-5 sm:px-6">
+      <div className="mx-auto w-full max-w-6xl flex-1 px-4 pb-12 pt-5 sm:px-6">
         {/* Breadcrumb */}
         <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
           <Link to="/" className="font-medium hover:text-violet-700">
@@ -328,7 +328,10 @@ export default function MyBookingsPage() {
                 const canCancel = isConfirmed && !eventStarted;
                 const theme = getCategoryTheme(booking.event?.category);
                 const ref = booking.booking_reference || `ON${String(booking.id).padStart(9, "0")}`;
-                const bannerImg = booking.event?.banner_image || theme.image;
+                const bannerImg = resolveEventImageUrl(
+                  booking.event?.banner_image,
+                  booking.event?.category
+                );
                 const isSelected = selectedBooking?.id === booking.id;
 
                 return (
@@ -347,9 +350,7 @@ export default function MyBookingsPage() {
                             src={bannerImg}
                             alt={booking.event?.name || "Event"}
                             className="h-20 w-32 shrink-0 rounded-xl object-cover shadow-2xs"
-                            onError={(e) => {
-                              e.currentTarget.src = theme.image;
-                            }}
+                            onError={(e) => applyImageFallback(e, booking.event?.category)}
                           />
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-2">
@@ -641,9 +642,9 @@ export default function MyBookingsPage() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="eticket-modal-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4"
+          className="onshow-backdrop-in fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4"
         >
-          <div className="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl">
+          <div className="onshow-modal-in w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl">
             <div className="bg-gradient-to-r from-[#5b21b6] via-[#7c3aed] to-[#f25c3b] px-6 py-4 text-white">
               <div className="flex items-center justify-between">
                 <h2 id="eticket-modal-title" className="text-base font-extrabold">
@@ -685,9 +686,17 @@ export default function MyBookingsPage() {
                   </strong>
                 </p>
                 <p>
-                  Attendee: <strong>{user?.full_name}</strong> &bull; Seats:{" "}
+                  Attendee: <strong>{user?.full_name}</strong> &bull; Tickets:{" "}
                   <strong>{eTicketBooking.ticket_count}</strong>
                 </p>
+                {Array.isArray(eTicketBooking.seats) && eTicketBooking.seats.length > 0 && (
+                  <p className="font-semibold text-violet-800">
+                    Assigned Seats:{" "}
+                    {eTicketBooking.seats
+                      .map((s) => `${s.section_name} Row ${s.row_label}-${s.seat_number}`)
+                      .join(", ")}
+                  </p>
+                )}
               </div>
 
               <button

@@ -8,7 +8,7 @@ import StatusBanner from "../components/StatusBanner";
 import HomeFooter from "../components/homepage/HomeFooter";
 import HomeHeader from "../components/homepage/HomeHeader";
 import { useAuth } from "../context/AuthContext";
-import { getCategoryTheme } from "../utils/eventMedia";
+import { applyImageFallback, getCategoryTheme, resolveEventImageUrl } from "../utils/eventMedia";
 import {
   formatEventDate,
   formatINR,
@@ -230,10 +230,10 @@ export default function EventDetailsPage() {
   if (started) bookLabel = "Event Started";
   else if (soldOut) bookLabel = "Sold Out";
 
-  const heroImage = event.banner_image || event.image_url || theme.image;
+  const heroImage = resolveEventImageUrl(event.banner_image || event.image_url, event.category);
 
   return (
-    <div className="min-h-screen bg-white text-slate-900">
+    <div className="flex min-h-screen flex-col bg-white text-slate-900">
       <HomeHeader {...headerProps} />
 
       {/* A. Breadcrumb Navigation aligned cleanly above full-width hero */}
@@ -263,9 +263,7 @@ export default function EventDetailsPage() {
           src={heroImage}
           alt={`${event.name} banner`}
           className="h-full w-full object-cover object-center"
-          onError={(e) => {
-            e.currentTarget.style.display = "none";
-          }}
+          onError={(e) => applyImageFallback(e, event.category)}
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
 

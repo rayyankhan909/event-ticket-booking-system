@@ -6,7 +6,7 @@ import LoadingSpinner from "../components/LoadingSpinner";
 import StatusBanner from "../components/StatusBanner";
 import HomeFooter from "../components/homepage/HomeFooter";
 import HomeHeader from "../components/homepage/HomeHeader";
-import { getCategoryTheme } from "../utils/eventMedia";
+import { applyImageFallback, getCategoryTheme, resolveEventImageUrl } from "../utils/eventMedia";
 import { formatEventDate, formatINR } from "../utils/formatters";
 
 export default function HostedEventsPage() {
@@ -66,10 +66,10 @@ export default function HostedEventsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#fafafc] text-slate-900">
+    <div className="flex min-h-screen flex-col bg-[#fafafc] text-slate-900">
       <HomeHeader {...headerProps} />
 
-      <div className="mx-auto max-w-6xl px-4 pb-12 pt-5 sm:px-6">
+      <div className="mx-auto w-full max-w-6xl flex-1 px-4 pb-12 pt-5 sm:px-6">
         <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
           <Link to="/" className="font-medium hover:text-violet-700">
             Home
@@ -128,21 +128,19 @@ export default function HostedEventsPage() {
           <div className="mt-6 grid gap-5 md:grid-cols-2">
             {events.map((event) => {
               const theme = getCategoryTheme(event.category);
-              const imageUrl = event.banner_image || theme.image;
+              const imageUrl = resolveEventImageUrl(event.banner_image, event.category);
               const totalSeats = event.total_seats ?? event.available_seats;
               return (
                 <article
                   key={event.id}
-                  className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs"
+                  className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md"
                 >
                   <div className={`relative h-40 bg-gradient-to-br ${theme.bg}`}>
                     <img
                       src={imageUrl}
                       alt={event.name}
                       className="h-full w-full object-cover"
-                      onError={(e) => {
-                        e.currentTarget.style.display = "none";
-                      }}
+                      onError={(e) => applyImageFallback(e, event.category)}
                     />
                     <div className="absolute left-3 top-3 flex gap-2">
                       <span className="rounded-full bg-slate-950/75 px-2.5 py-0.5 text-[11px] font-semibold text-white">

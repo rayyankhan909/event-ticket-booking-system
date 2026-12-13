@@ -300,7 +300,7 @@ export default function HomePage() {
   }, [allEvents]);
 
   return (
-    <div className="min-h-screen bg-white text-slate-900">
+    <div className="flex min-h-screen flex-col bg-white text-slate-900">
       <HomeHeader
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
@@ -319,7 +319,7 @@ export default function HomePage() {
         onScrollMobileApp={() => scrollToSection("mobile-app")}
       />
 
-      <main>
+      <main className="flex-1">
         {/* 1. Hero Banner + 2. Floating Event Category Navigation */}
         <HeroBanner
           activeCategoryKey={activeCategoryKey}

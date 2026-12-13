@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import Navbar from "./components/Navbar";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -18,6 +19,13 @@ import RegisterPage from "./pages/RegisterPage";
 
 export function AppRoutes() {
   const location = useLocation();
+
+  useEffect(() => {
+    if (!location.state?.scrollTo && !location.hash && typeof window !== "undefined") {
+      window.scrollTo?.(0, 0);
+    }
+  }, [location.pathname, location.hash, location.state]);
+
   const hideDefaultNavbar =
     [
       "/",

@@ -1,9 +1,10 @@
 import { Link } from "react-router-dom";
-import { getCategoryTheme } from "../../utils/eventMedia";
+import { applyImageFallback, getCategoryTheme, resolveEventImageUrl } from "../../utils/eventMedia";
 import { formatINR, formatShortDate, isPastEvent } from "../../utils/formatters";
 
 export default function FeaturedEventCard({ event, onBook }) {
   const theme = getCategoryTheme(event.category);
+  const bannerSrc = resolveEventImageUrl(event.banner_image, event.category);
   const soldOut = event.available_seats <= 0;
   const started = isPastEvent(event.event_datetime);
   const disabled = soldOut || started;
@@ -13,18 +14,16 @@ export default function FeaturedEventCard({ event, onBook }) {
   else if (soldOut) buttonText = "Sold Out";
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition hover:shadow-md">
+    <article className="group flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md">
       <Link
         to={`/events/${event.id}`}
         className={`relative block h-36 overflow-hidden bg-gradient-to-br ${theme.bg}`}
       >
         <img
-          src={theme.image}
+          src={bannerSrc}
           alt={event.name}
-          className="absolute inset-0 h-full w-full object-cover transition duration-300 group-hover:scale-105"
-          onError={(e) => {
-            e.currentTarget.style.display = "none";
-          }}
+          className="absolute inset-0 h-full w-full object-cover transition duration-300 ease-out group-hover:scale-105"
+          onError={(e) => applyImageFallback(e, event.category)}
         />
         <div className="relative z-10 flex h-full w-full items-end p-3">
           <span className="text-xs font-semibold uppercase tracking-wider text-white/85">

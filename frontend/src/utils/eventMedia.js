@@ -1,3 +1,8 @@
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8000").replace(
+  /\/+$/,
+  ""
+);
+
 export const LOGO_IMAGE = "/images/logo/onshow-logo.png";
 export const AUTH_SIDE_IMAGE = "/images/auth/login-side.png";
 export const HERO_IMAGE = "/images/hero/live-moments.png";
@@ -28,6 +33,30 @@ const CATEGORY_THEMES = {
 
 export function getCategoryTheme(category) {
   return CATEGORY_THEMES[category] || CATEGORY_THEMES.concert;
+}
+
+export function resolveEventImageUrl(bannerImage, category) {
+  const fallback = getCategoryTheme(category).image;
+  if (typeof bannerImage !== "string") return fallback;
+  const trimmed = bannerImage.trim();
+  if (!trimmed) return fallback;
+  if (trimmed.startsWith("/uploads/")) {
+    return `${API_BASE_URL}${trimmed}`;
+  }
+  return trimmed;
+}
+
+export function applyImageFallback(eventOrElement, category) {
+  const img = eventOrElement?.currentTarget || eventOrElement;
+  if (!img) return;
+  const fallback = getCategoryTheme(category).image;
+  const currentSrc = img.getAttribute("src") || "";
+  if (!img.dataset.fallbackApplied && currentSrc !== fallback) {
+    img.dataset.fallbackApplied = "1";
+    img.src = fallback;
+    return;
+  }
+  img.style.display = "none";
 }
 
 export const TOP_CITIES = [

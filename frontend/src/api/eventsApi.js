@@ -35,6 +35,14 @@ export const eventsApi = {
     const { data } = await axiosClient.post("/api/events/submit", payload);
     return data;
   },
+  uploadBanner: async (file) => {
+    const formData = new FormData();
+    formData.append("file", file);
+    const { data } = await axiosClient.post("/api/events/upload-banner", formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+    return data;
+  },
   listHostedMine: async () => {
     const { data } = await axiosClient.get("/api/events/hosted/me");
     return data;

@@ -135,11 +135,11 @@ export default function ProfileDrawer({ isOpen, user, onClose, onSignOut }) {
       <div
         data-testid="profile-drawer-backdrop"
         onClick={onClose}
-        className="fixed inset-0 bg-slate-950/55 backdrop-blur-[1px]"
+        className="onshow-backdrop-in fixed inset-0 bg-slate-950/55 backdrop-blur-[1px]"
       />
 
       {/* Right-side drawer */}
-      <aside className="relative z-10 flex h-full w-full max-w-sm flex-col bg-white shadow-2xl">
+      <aside className="onshow-drawer-in relative z-10 flex h-full w-full max-w-sm flex-col bg-white shadow-2xl">
         {/* Top user greeting header */}
         <div className="border-b border-slate-100 px-5 pb-4 pt-5">
           <div className="mb-2 flex justify-end">

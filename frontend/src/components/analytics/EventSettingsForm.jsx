@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { extractErrorMessage } from "../../api/axiosClient";
 import { eventsApi } from "../../api/eventsApi";
+import { applyImageFallback, resolveEventImageUrl } from "../../utils/eventMedia";
 import StatusBanner from "../StatusBanner";
 import SeatingConfigBuilder, { validateSeatingSections } from "../seats/SeatingConfigBuilder";
 
@@ -55,6 +56,7 @@ export default function EventSettingsForm({ event, onSaved, onCancel }) {
   ]);
 
   const [saving, setSaving] = useState(false);
+  const [uploadingBanner, setUploadingBanner] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -94,6 +96,30 @@ export default function EventSettingsForm({ event, onSaved, onCancel }) {
       );
     }
   }, [event]);
+
+  const handleBannerFileChange = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      setError("Banner image file must be 5 MB or smaller.");
+      e.target.value = "";
+      return;
+    }
+
+    setUploadingBanner(true);
+    setError("");
+    try {
+      const uploaded = await eventsApi.uploadBanner(file);
+      if (uploaded?.url) {
+        setBannerImage(uploaded.url);
+      }
+    } catch (err) {
+      setError(extractErrorMessage(err, "Failed to upload banner image."));
+    } finally {
+      setUploadingBanner(false);
+      e.target.value = "";
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -303,14 +329,34 @@ export default function EventSettingsForm({ event, onSaved, onCancel }) {
           <label htmlFor="edit-banner-image" className="block text-xs font-semibold text-slate-700">
             Banner Image URL
           </label>
-          <input
-            id="edit-banner-image"
-            type="text"
-            value={bannerImage}
-            onChange={(e) => setBannerImage(e.target.value)}
-            placeholder="/images/categories/concert.png"
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-violet-600 focus:outline-none"
-          />
+          <div className="mt-1 flex items-center gap-2">
+            <input
+              id="edit-banner-image"
+              type="text"
+              value={bannerImage}
+              onChange={(e) => setBannerImage(e.target.value)}
+              placeholder="/images/categories/concert.png"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-violet-600 focus:outline-none"
+            />
+            <label className="shrink-0 cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+              <span>{uploadingBanner ? "Uploading..." : "+ Upload Image"}</span>
+              <input
+                type="file"
+                accept="image/*"
+                disabled={uploadingBanner}
+                onChange={handleBannerFileChange}
+                className="sr-only"
+              />
+            </label>
+          </div>
+          {bannerImage && (
+            <img
+              src={resolveEventImageUrl(bannerImage, category)}
+              alt="Event banner preview"
+              className="mt-2 h-16 w-28 rounded-lg border border-slate-200 object-cover"
+              onError={(e) => applyImageFallback(e, category)}
+            />
+          )}
         </div>
 
         <div>

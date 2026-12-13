@@ -1,8 +1,18 @@
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { LOGO_IMAGE } from "../../utils/eventMedia";
 import { scrollToSection } from "../../utils/scroll";
 
 export default function HomeFooter({ onSelectCategory, onSelectCity }) {
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const handleWhyOnShowClick = () => {
+    if (location.pathname === "/") {
+      scrollToSection("why-onshow");
+    } else {
+      navigate("/", { state: { scrollTo: "why-onshow" } });
+    }
+  };
   return (
     <footer className="mt-14 border-t border-slate-200 bg-slate-50 pt-10 pb-6 text-slate-600">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
@@ -132,7 +142,7 @@ export default function HomeFooter({ onSelectCategory, onSelectCity }) {
               <li>
                 <button
                   type="button"
-                  onClick={() => scrollToSection("why-onshow")}
+                  onClick={handleWhyOnShowClick}
                   className="hover:text-violet-700"
                 >
                   About Us
@@ -169,7 +179,7 @@ export default function HomeFooter({ onSelectCategory, onSelectCity }) {
               <li>
                 <button
                   type="button"
-                  onClick={() => scrollToSection("why-onshow")}
+                  onClick={handleWhyOnShowClick}
                   className="hover:text-violet-700"
                 >
                   Verified Tickets Policy

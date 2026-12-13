@@ -7,7 +7,12 @@ import HomeFooter from "../components/homepage/HomeFooter";
 import HomeHeader from "../components/homepage/HomeHeader";
 import SeatingConfigBuilder, { validateSeatingSections } from "../components/seats/SeatingConfigBuilder";
 import { useAuth } from "../context/AuthContext";
-import { getCategoryTheme, VENUE_DEFAULT_IMAGE } from "../utils/eventMedia";
+import {
+  applyImageFallback,
+  getCategoryTheme,
+  resolveEventImageUrl,
+  VENUE_DEFAULT_IMAGE,
+} from "../utils/eventMedia";
 import { formatINR, formatShortDate } from "../utils/formatters";
 import { scrollToSection } from "../utils/scroll";
 
@@ -91,6 +96,7 @@ export default function ListEventPage() {
   const [agreedTerms, setAgreedTerms] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
+  const [uploadingBanner, setUploadingBanner] = useState(false);
   const [error, setError] = useState("");
   const [infoMessage, setInfoMessage] = useState("");
 
@@ -134,7 +140,9 @@ export default function ListEventPage() {
     [categoryKey]
   );
 
-  const previewBanner = bannerImage.trim() || selectedCategoryObj.image || getCategoryTheme(selectedCategoryObj.apiCategory).image;
+  const previewBanner =
+    resolveEventImageUrl(bannerImage, selectedCategoryObj.apiCategory) ||
+    selectedCategoryObj.image;
 
   const startingPrice = useMemo(() => {
     const source = seatingType === "assigned" ? seatingSections : tiers;
@@ -159,21 +167,29 @@ export default function ListEventPage() {
     setPerformerInput("");
   };
 
-  const handleBannerFileChange = (e) => {
+  const handleBannerFileChange = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 1_500_000) {
-      setError("Banner image file must be smaller than 1.5 MB.");
+    if (file.size > 5 * 1024 * 1024) {
+      setError("Banner image file must be 5 MB or smaller.");
+      e.target.value = "";
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        setBannerImage(reader.result);
-        setError("");
+
+    setUploadingBanner(true);
+    setError("");
+    try {
+      const uploaded = await eventsApi.uploadBanner(file);
+      if (uploaded?.url) {
+        setBannerImage(uploaded.url);
+        setInfoMessage("Banner image uploaded and ready to publish.");
       }
-    };
-    reader.readAsDataURL(file);
+    } catch (err) {
+      setError(extractErrorMessage(err, "Failed to upload banner image."));
+    } finally {
+      setUploadingBanner(false);
+      e.target.value = "";
+    }
   };
 
   const handleTierChange = (index, field, value) => {
@@ -382,10 +398,10 @@ export default function ListEventPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#fafafc] text-slate-900">
+    <div className="flex min-h-screen flex-col bg-[#fafafc] text-slate-900">
       <HomeHeader {...headerProps} />
 
-      <div className="mx-auto max-w-6xl px-4 pb-12 pt-5 sm:px-6">
+      <div className="mx-auto w-full max-w-6xl flex-1 px-4 pb-12 pt-5 sm:px-6">
         {/* Breadcrumb + My Hosted Events quick link */}
         <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
           <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5">
@@ -609,10 +625,11 @@ export default function ListEventPage() {
                       <p className="text-[11px] text-slate-500">16:9 ratio, min 1200x675px</p>
 
                       <label className="mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50">
-                        <span>+ Upload Image</span>
+                        <span>{uploadingBanner ? "Uploading..." : "+ Upload Image"}</span>
                         <input
                           type="file"
                           accept="image/*"
+                          disabled={uploadingBanner}
                           onChange={handleBannerFileChange}
                           className="sr-only"
                         />
@@ -633,9 +650,7 @@ export default function ListEventPage() {
                         src={previewBanner}
                         alt="Selected event banner preview"
                         className="h-12 w-20 rounded-lg border border-slate-200 object-cover shadow-xs"
-                        onError={(e) => {
-                          e.currentTarget.src = selectedCategoryObj.image;
-                        }}
+                        onError={(e) => applyImageFallback(e, selectedCategoryObj.apiCategory)}
                       />
                     </div>
                   </div>
@@ -1063,9 +1078,7 @@ export default function ListEventPage() {
                     src={previewBanner}
                     alt="Live event preview"
                     className="h-full w-full object-cover"
-                    onError={(e) => {
-                      e.currentTarget.src = selectedCategoryObj.image;
-                    }}
+                    onError={(e) => applyImageFallback(e, selectedCategoryObj.apiCategory)}
                   />
                 </div>
 

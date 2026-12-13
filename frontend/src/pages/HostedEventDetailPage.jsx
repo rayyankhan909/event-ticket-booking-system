@@ -9,7 +9,7 @@ import HostSidebar from "../components/analytics/HostSidebar";
 import UserAvatar from "../components/profile/UserAvatar";
 import SeatAvailabilityWidget from "../components/seats/SeatAvailabilityWidget";
 import { useAuth } from "../context/AuthContext";
-import { getCategoryTheme } from "../utils/eventMedia";
+import { applyImageFallback, getCategoryTheme, resolveEventImageUrl } from "../utils/eventMedia";
 import {
   formatEventDate,
   formatINR,
@@ -468,12 +468,10 @@ export default function HostedEventDetailPage({ initialSection = "dashboard" }) 
                           >
                             <div className="flex items-center gap-3 min-w-0">
                               <img
-                                src={item.banner_image || itemTheme.image}
+                                src={resolveEventImageUrl(item.banner_image, item.category)}
                                 alt={item.name}
                                 className="h-11 w-14 shrink-0 rounded-lg object-cover"
-                                onError={(e) => {
-                                  e.currentTarget.src = itemTheme.image;
-                                }}
+                                onError={(e) => applyImageFallback(e, item.category)}
                               />
                               <div className="min-w-0">
                                 <p className="truncate text-xs font-bold text-slate-900">
@@ -735,9 +733,9 @@ export default function HostedEventDetailPage({ initialSection = "dashboard" }) 
           role="dialog"
           aria-modal="true"
           aria-labelledby="delete-event-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-4"
+          className="onshow-backdrop-in fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-4"
         >
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+          <div className="onshow-modal-in w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
             <h2 id="delete-event-title" className="text-lg font-extrabold text-slate-900">
               Confirm Event Deletion
             </h2>
