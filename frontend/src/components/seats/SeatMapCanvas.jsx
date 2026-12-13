@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import SeatTooltip from "./SeatTooltip";
 
 function getSeatColors(seat, isSelected) {
@@ -6,7 +6,7 @@ function getSeatColors(seat, isSelected) {
     return "border-slate-300 bg-slate-300 text-slate-500 cursor-not-allowed opacity-75";
   }
   if (seat.status === "RESERVED" && !seat.reserved_by_me) {
-    return "border-2 border-dashed border-amber-500 bg-amber-100 text-amber-800 cursor-not-allowed";
+    return "border-dashed border-amber-500 bg-amber-100 text-amber-800 cursor-not-allowed";
   }
   if (isSelected) {
     const base =
@@ -15,7 +15,7 @@ function getSeatColors(seat, isSelected) {
         : seat.seat_category === "standard"
         ? "bg-amber-500 text-white"
         : "bg-violet-600 text-white";
-    return `${base} border-2 border-violet-900 ring-3 ring-violet-600 ring-offset-2 scale-110 shadow-md`;
+    return `${base} border-violet-900 ring-2 ring-violet-600 ring-offset-2 shadow-md`;
   }
   if (seat.seat_category === "vip") {
     return "border-rose-600 bg-rose-500 text-white hover:brightness-110";
@@ -44,6 +44,8 @@ export default function SeatMapCanvas({
   const [panMode, setPanMode] = useState(false);
   const [dragging, setDragging] = useState(null);
   const [hoveredSeat, setHoveredSeat] = useState(null);
+  const [tooltipPos, setTooltipPos] = useState(null);
+  const viewportRef = useRef(null);
 
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
 
@@ -73,6 +75,31 @@ export default function SeatMapCanvas({
       })),
     }));
   }, [seats]);
+
+  const showTooltipForSeat = (seat, element) => {
+    setHoveredSeat(seat);
+    if (!element || !viewportRef.current) return;
+    const viewportRect = viewportRef.current.getBoundingClientRect();
+    const seatRect = element.getBoundingClientRect();
+    if (!viewportRect.width && !seatRect.width) {
+      setTooltipPos({ x: 0, y: 0, placeBelow: true });
+      return;
+    }
+    const centerX =
+      seatRect.left - viewportRect.left + viewportRef.current.scrollLeft + seatRect.width / 2;
+    const topRel = seatRect.top - viewportRect.top + viewportRef.current.scrollTop;
+    const placeBelow = topRel < 130;
+    const clampedX = Math.max(115, Math.min(viewportRef.current.clientWidth - 115, centerX));
+    setTooltipPos({
+      x: clampedX,
+      y: placeBelow ? topRel + seatRect.height + 10 : topRel - 10,
+      placeBelow,
+    });
+  };
+
+  const clearHover = () => {
+    setHoveredSeat(null);
+  };
 
   const handleZoomIn = () => setZoom((z) => Math.min(1.8, Number((z + 0.15).toFixed(2))));
   const handleZoomOut = () => setZoom((z) => Math.max(0.7, Number((z - 0.15).toFixed(2))));
@@ -113,8 +140,8 @@ export default function SeatMapCanvas({
 
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
-      {/* Top Bar: Mini Arena Preview + Controls + Active Tooltip Preview */}
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-4">
+      {/* Top Bar: Fixed height, zero layout jump */}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-start gap-3">
           <div className="hidden rounded-xl border border-slate-200 bg-slate-50 p-2 shadow-2xs sm:block">
             <svg viewBox="0 0 88 56" className="h-12 w-20" aria-hidden="true">
@@ -179,16 +206,9 @@ export default function SeatMapCanvas({
           </div>
         </div>
 
-        {/* Dedicated non-overlapping tooltip slot (also serves touch/focus inspection cleanly) */}
-        <div className="min-h-[82px]">
-          {hoveredSeat ? (
-            <SeatTooltip seat={hoveredSeat} isSelected={selectedSet.has(hoveredSeat.id)} />
-          ) : (
-            <div className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-[11px] text-slate-500">
-              Hover or tap any seat to inspect row, number, category, and price.
-            </div>
-          )}
-        </div>
+        <p className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-[11px] text-slate-500">
+          Hover or tap any seat to inspect price, row, and availability.
+        </p>
       </div>
 
       {/* Pan nudge controls on small screens / pan mode */}
@@ -228,20 +248,47 @@ export default function SeatMapCanvas({
 
       {/* Interactive Stage & Radial Seating Viewport */}
       <div
+        ref={viewportRef}
         onMouseDown={handleMouseDown}
         onMouseMove={handleMouseMove}
         onMouseUp={stopDragging}
-        onMouseLeave={stopDragging}
-        className={`relative overflow-auto rounded-2xl border border-slate-100 bg-gradient-to-b from-slate-50/70 to-white px-4 pb-8 pt-4 ${
+        onMouseLeave={() => {
+          stopDragging();
+          clearHover();
+        }}
+        className={`relative overflow-auto rounded-2xl border border-slate-100 bg-gradient-to-b from-slate-50/70 to-white px-4 pb-10 pt-4 ${
           panMode ? "cursor-grab active:cursor-grabbing" : ""
         }`}
       >
+        {/* Smooth Floating Overlay Tooltip (pointer-events-none: never steals hover or shifts layout) */}
+        <div
+          aria-hidden={!hoveredSeat}
+          style={
+            tooltipPos
+              ? {
+                  left: `${tooltipPos.x}px`,
+                  top: `${tooltipPos.y}px`,
+                  transform: tooltipPos.placeBelow
+                    ? "translate(-50%, 0)"
+                    : "translate(-50%, -100%)",
+                }
+              : { left: "50%", top: "12px", transform: "translateX(-50%)" }
+          }
+          className={`pointer-events-none absolute z-30 transition-all duration-150 ease-out ${
+            hoveredSeat ? "opacity-100 scale-100" : "opacity-0 scale-95"
+          }`}
+        >
+          {hoveredSeat && (
+            <SeatTooltip seat={hoveredSeat} isSelected={selectedSet.has(hoveredSeat.id)} />
+          )}
+        </div>
+
         <div
           style={{
             transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
             transformOrigin: "top center",
           }}
-          className="mx-auto flex min-w-max flex-col items-center transition-transform duration-150"
+          className="mx-auto flex min-w-max flex-col items-center transition-transform duration-150 ease-out"
         >
           {/* Curved Stage Header */}
           <div className="mb-6 flex w-64 flex-col items-center justify-center rounded-b-full border border-t-0 border-slate-300 bg-gradient-to-b from-slate-200 via-slate-100 to-white px-8 pb-4 pt-3 text-center shadow-xs sm:w-80">
@@ -252,7 +299,7 @@ export default function SeatMapCanvas({
           </div>
 
           {/* Configured Sections */}
-          <div className="space-y-6">
+          <div className="space-y-6" onMouseLeave={clearHover}>
             {groupedSections.map((section) => (
               <div key={section.name} className="flex flex-col items-center space-y-2">
                 <p
@@ -282,29 +329,32 @@ export default function SeatMapCanvas({
                             const curveDrop = Math.round(dist * dist * 8);
 
                             return (
-                              <button
+                              <span
                                 key={seat.id}
-                                type="button"
-                                disabled={isUnavailable}
-                                onMouseEnter={() => setHoveredSeat(seat)}
-                                onMouseLeave={() => setHoveredSeat((curr) => (curr?.id === seat.id ? null : curr))}
-                                onFocus={() => setHoveredSeat(seat)}
-                                onClick={() => {
-                                  setHoveredSeat(seat);
-                                  if (!isUnavailable) {
-                                    onToggleSeat(seat);
-                                  }
-                                }}
+                                onMouseEnter={(e) => showTooltipForSeat(seat, e.currentTarget)}
                                 style={{ marginBottom: `${curveDrop}px` }}
-                                aria-label={`${seat.section_name} Row ${seat.row_label} Seat ${seat.seat_number}`}
-                                aria-pressed={isSelected}
-                                className={`flex h-6 w-6 items-center justify-center rounded-md border text-[10px] font-bold transition sm:h-7 sm:w-7 ${getSeatColors(
-                                  seat,
-                                  isSelected
-                                )}`}
+                                className="inline-flex"
                               >
-                                {seat.seat_number}
-                              </button>
+                                <button
+                                  type="button"
+                                  disabled={isUnavailable}
+                                  onFocus={(e) => showTooltipForSeat(seat, e.currentTarget)}
+                                  onClick={(e) => {
+                                    showTooltipForSeat(seat, e.currentTarget);
+                                    if (!isUnavailable) {
+                                      onToggleSeat(seat);
+                                    }
+                                  }}
+                                  aria-label={`${seat.section_name} Row ${seat.row_label} Seat ${seat.seat_number}`}
+                                  aria-pressed={isSelected}
+                                  className={`flex h-6 w-6 items-center justify-center rounded-md border-2 text-[10px] font-bold transition-colors duration-150 sm:h-7 sm:w-7 ${getSeatColors(
+                                    seat,
+                                    isSelected
+                                  )}`}
+                                >
+                                  {seat.seat_number}
+                                </button>
+                              </span>
                             );
                           })}
                         </div>

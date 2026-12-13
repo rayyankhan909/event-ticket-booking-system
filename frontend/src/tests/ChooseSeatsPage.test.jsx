@@ -291,6 +291,10 @@ describe("Choose Seats, Seat Reservations, Hosting & Seat Consistency", () => {
     expect(bookedSeatBtn).toBeDisabled();
     expect(reservedSeatBtn).toBeDisabled();
 
+    // Hovering occupied seat also shows smooth tooltip without layout jump
+    fireEvent.mouseEnter(bookedSeatBtn);
+    expect(screen.getByRole("tooltip")).toHaveTextContent(/not available/i);
+
     // Hovering seat shows rich tooltip with row, seat, price, status
     const vipSeatBtn = screen.getByRole("button", { name: /vip section row a seat 1/i });
     fireEvent.mouseEnter(vipSeatBtn);
