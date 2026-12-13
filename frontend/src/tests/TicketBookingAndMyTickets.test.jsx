@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { authApi } from "../api/authApi";
 import { bookingsApi } from "../api/bookingsApi";
+import { eventsApi } from "../api/eventsApi";
 import { AppRoutes } from "../App";
 import BookingModal from "../components/BookingModal";
 import { AuthProvider } from "../context/AuthContext";
@@ -23,6 +24,13 @@ vi.mock("../api/bookingsApi", () => ({
     listMine: vi.fn(),
     cancel: vi.fn(),
     downloadPdf: vi.fn(),
+  },
+}));
+
+vi.mock("../api/eventsApi", () => ({
+  eventsApi: {
+    listUpcoming: vi.fn(),
+    listPublic: vi.fn(),
   },
 }));
 
@@ -133,7 +141,7 @@ describe("Ticket Booking & My Tickets UI Redesign", () => {
     expect(screen.getByText(/ON7K2M9P4QX/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /view my tickets/i })).toHaveAttribute(
       "href",
-      "/my-bookings"
+      "/my-bookings?booking=101"
     );
   });
 
@@ -203,5 +211,44 @@ describe("Ticket Booking & My Tickets UI Redesign", () => {
     await user.click(screen.getByRole("button", { name: /past bookings \(1\)/i }));
     expect(await screen.findByText("Past Comedy Special")).toBeInTheDocument();
     expect(screen.getAllByText("ON9P3A1Z8LM").length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("opens My Tickets page when clicking a non-cancelled order in Profile Your Orders, and does not open for cancelled orders", async () => {
+    const user = userEvent.setup({ delay: null });
+    setupAuth();
+
+    const cancelledBooking = {
+      ...UPCOMING_BOOKING,
+      id: 109,
+      booking_reference: "ONCANCEL001",
+      status: "CANCELLED",
+      event: {
+        ...UPCOMING_BOOKING.event,
+        id: 5,
+        name: "Cancelled Jazz Evening",
+      },
+    };
+
+    bookingsApi.listMine.mockResolvedValue([UPCOMING_BOOKING, cancelledBooking]);
+    eventsApi.listUpcoming.mockResolvedValue([]);
+
+    render(
+      <MemoryRouter initialEntries={["/account?tab=orders"]}>
+        <AuthProvider>
+          <AppRoutes />
+        </AuthProvider>
+      </MemoryRouter>
+    );
+
+    const cancelledCard = (await screen.findByText("Cancelled Jazz Evening")).closest("article");
+    await user.click(cancelledCard);
+    expect(screen.getByRole("heading", { name: /my account/i })).toBeInTheDocument();
+    expect(screen.queryByTestId("ticket-qr-svg")).not.toBeInTheDocument();
+
+    const confirmedCard = screen.getByText("Sunburn Festival 2026").closest("article");
+    await user.click(confirmedCard);
+
+    expect(await screen.findByTestId("ticket-qr-svg")).toBeInTheDocument();
+    expect(screen.getAllByText("ON7K2M9P4QX").length).toBeGreaterThanOrEqual(2);
   });
 });

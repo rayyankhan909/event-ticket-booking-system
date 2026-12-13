@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { extractErrorMessage } from "../api/axiosClient";
 import { bookingsApi } from "../api/bookingsApi";
 import BookingQrCode from "../components/BookingQrCode";
@@ -43,6 +43,8 @@ function buildCalendarUrl(booking) {
 export default function MyBookingsPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const requestedBookingId = Number(searchParams.get("booking"));
 
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -74,6 +76,14 @@ export default function MyBookingsPage() {
   useEffect(() => {
     loadBookings();
   }, [loadBookings]);
+
+  useEffect(() => {
+    if (!requestedBookingId || bookings.length === 0) return;
+    const matched = bookings.find((b) => b.id === requestedBookingId);
+    if (!matched) return;
+    setSelectedId(matched.id);
+    setActiveTab(isPastEvent(matched.event?.event_datetime) ? "past" : "upcoming");
+  }, [requestedBookingId, bookings]);
 
   const upcomingBookings = useMemo(
     () => bookings.filter((b) => !isPastEvent(b.event?.event_datetime)),

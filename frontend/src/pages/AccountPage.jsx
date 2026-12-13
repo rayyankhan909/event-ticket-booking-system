@@ -194,10 +194,21 @@ export default function AccountPage() {
         {items.map((booking) => {
           const isConfirmed = booking.status === "CONFIRMED";
           const canCancel = isConfirmed && !isPastEvent(booking.event?.event_datetime);
+          const openTicketPage = () => {
+            if (isConfirmed) {
+              navigate(`/my-bookings?booking=${booking.id}`);
+            }
+          };
+
           return (
             <article
               key={booking.id}
-              className="flex flex-col justify-between gap-3 rounded-xl border border-slate-200 p-4 sm:flex-row sm:items-center"
+              onClick={openTicketPage}
+              className={`flex flex-col justify-between gap-3 rounded-xl border border-slate-200 p-4 transition sm:flex-row sm:items-center ${
+                isConfirmed
+                  ? "cursor-pointer hover:border-violet-300 hover:bg-violet-50/25"
+                  : ""
+              }`}
             >
               <div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -209,11 +220,15 @@ export default function AccountPage() {
                     {booking.status}
                   </span>
                   <span className="font-mono text-xs text-slate-400">
+                    {booking.booking_reference
+                      ? `${booking.booking_reference} • `
+                      : ""}
                     Order #{booking.id} &bull; {booking.event?.event_code}
                   </span>
                 </div>
                 <Link
                   to={`/events/${booking.event?.id}`}
+                  onClick={(e) => e.stopPropagation()}
                   className="mt-1 block text-sm font-bold text-slate-900 hover:text-violet-700"
                 >
                   {booking.event?.name}
@@ -229,16 +244,30 @@ export default function AccountPage() {
                 <p className="text-base font-extrabold text-slate-900">
                   {formatINR(booking.total_amount)}
                 </p>
-                {canCancel && (
-                  <button
-                    type="button"
-                    disabled={cancellingId === booking.id}
-                    onClick={() => handleCancelBooking(booking.id)}
-                    className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-60"
-                  >
-                    {cancellingId === booking.id ? "Cancelling..." : "Cancel Booking"}
-                  </button>
-                )}
+                <div className="flex flex-wrap items-center gap-2">
+                  {isConfirmed && (
+                    <Link
+                      to={`/my-bookings?booking=${booking.id}`}
+                      onClick={(e) => e.stopPropagation()}
+                      className="rounded-lg border border-violet-200 bg-violet-50 px-3 py-1.5 text-xs font-semibold text-violet-700 hover:bg-violet-100"
+                    >
+                      View Ticket &rarr;
+                    </Link>
+                  )}
+                  {canCancel && (
+                    <button
+                      type="button"
+                      disabled={cancellingId === booking.id}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleCancelBooking(booking.id);
+                      }}
+                      className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-60"
+                    >
+                      {cancellingId === booking.id ? "Cancelling..." : "Cancel Booking"}
+                    </button>
+                  )}
+                </div>
               </div>
             </article>
           );

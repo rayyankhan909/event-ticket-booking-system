@@ -117,7 +117,7 @@ export default function BookingModal({ event, onClose, onSuccess }) {
 
               <div className="flex gap-2.5">
                 <Link
-                  to="/my-bookings"
+                  to={`/my-bookings?booking=${confirmation.id}`}
                   onClick={onClose}
                   className="flex-1 rounded-xl border border-violet-200 bg-violet-50 px-4 py-2.5 text-center text-sm font-bold text-violet-700 hover:bg-violet-100"
                 >
