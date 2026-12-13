@@ -258,6 +258,6 @@ describe("Host Your Event & My Hosted Events", () => {
 
     await user.click(screen.getAllByRole("link", { name: /view sales & manage/i })[0]);
     expect(await screen.findByText("Priya")).toBeInTheDocument();
-    expect(screen.getByText(/order #501/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/order #501/i).length).toBeGreaterThanOrEqual(1);
   });
 });

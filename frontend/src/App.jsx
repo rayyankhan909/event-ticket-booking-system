@@ -21,7 +21,7 @@ export function AppRoutes() {
       location.pathname
     ) ||
     /^\/events\/[^/]+$/.test(location.pathname) ||
-    /^\/hosted-events\/[^/]+$/.test(location.pathname);
+    /^\/hosted-events\/[^/]+(\/settings)?$/.test(location.pathname);
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
@@ -62,6 +62,14 @@ export function AppRoutes() {
             element={
               <ProtectedRoute>
                 <HostedEventDetailPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/hosted-events/:id/settings"
+            element={
+              <ProtectedRoute>
+                <HostedEventDetailPage initialSection="settings" />
               </ProtectedRoute>
             }
           />

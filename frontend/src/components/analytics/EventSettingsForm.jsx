@@ -1,0 +1,430 @@
+import { useEffect, useState } from "react";
+import { extractErrorMessage } from "../../api/axiosClient";
+import { eventsApi } from "../../api/eventsApi";
+import StatusBanner from "../StatusBanner";
+
+function toDatePart(isoString) {
+  if (!isoString) return "";
+  const d = new Date(isoString);
+  if (Number.isNaN(d.getTime())) return "";
+  const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
+  return local.toISOString().slice(0, 10);
+}
+
+function toTimePart(isoString) {
+  if (!isoString) return "";
+  const d = new Date(isoString);
+  if (Number.isNaN(d.getTime())) return "";
+  const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
+  return local.toISOString().slice(11, 16);
+}
+
+export default function EventSettingsForm({ event, onSaved, onCancel }) {
+  const [name, setName] = useState("");
+  const [eventCode, setEventCode] = useState("");
+  const [category, setCategory] = useState("concert");
+  const [description, setDescription] = useState("");
+  const [bannerImage, setBannerImage] = useState("");
+  const [startDate, setStartDate] = useState("");
+  const [startTime, setStartTime] = useState("");
+  const [endDate, setEndDate] = useState("");
+  const [endTime, setEndTime] = useState("");
+  const [venueType, setVenueType] = useState("physical");
+  const [venue, setVenue] = useState("");
+  const [fullAddress, setFullAddress] = useState("");
+  const [city, setCity] = useState("");
+  const [stateName, setStateName] = useState("");
+  const [pinCode, setPinCode] = useState("");
+  const [ticketPrice, setTicketPrice] = useState("");
+  const [availableSeats, setAvailableSeats] = useState("");
+  const [artistsText, setArtistsText] = useState("");
+  const [organizerName, setOrganizerName] = useState("");
+  const [contactEmail, setContactEmail] = useState("");
+  const [contactPhone, setContactPhone] = useState("");
+  const [cancellationPolicy, setCancellationPolicy] = useState("");
+
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!event) return;
+    setName(event.name || "");
+    setEventCode(event.event_code || "");
+    setCategory(event.category || "concert");
+    setDescription(event.description || "");
+    setBannerImage(event.banner_image || "");
+    setStartDate(toDatePart(event.event_datetime));
+    setStartTime(toTimePart(event.event_datetime) || "18:00");
+    setEndDate(toDatePart(event.end_datetime));
+    setEndTime(toTimePart(event.end_datetime));
+    setVenueType(event.venue_type || "physical");
+    setVenue(event.venue || "");
+    setFullAddress(event.full_address || "");
+    setCity(event.city || "");
+    setStateName(event.state || "");
+    setPinCode(event.pin_code || "");
+    setTicketPrice(String(event.ticket_price ?? ""));
+    setAvailableSeats(String(event.available_seats ?? ""));
+    setArtistsText(Array.isArray(event.artists) ? event.artists.join(", ") : "");
+    setOrganizerName(event.organizer_name || "");
+    setContactEmail(event.contact_email || "");
+    setContactPhone(event.contact_phone || "");
+    setCancellationPolicy(event.cancellation_policy || "");
+  }, [event]);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError("");
+
+    const trimmedTitle = name.trim();
+    const trimmedCode = eventCode.trim();
+    const trimmedVenue = venue.trim();
+    const parsedPrice = Number(ticketPrice);
+    const parsedSeats = Number(availableSeats);
+
+    if (!trimmedTitle) {
+      setError("Event Title is required.");
+      return;
+    }
+    if (!trimmedCode) {
+      setError("Event Code is required.");
+      return;
+    }
+    if (!trimmedVenue) {
+      setError("Venue is required.");
+      return;
+    }
+    if (!startDate || !startTime) {
+      setError("Start date and start time are required.");
+      return;
+    }
+    const startObj = new Date(`${startDate}T${startTime}`);
+    if (Number.isNaN(startObj.getTime())) {
+      setError("Please provide a valid start date and time.");
+      return;
+    }
+    let endIso = null;
+    if (endDate) {
+      const endObj = new Date(`${endDate}T${endTime || startTime}`);
+      if (Number.isNaN(endObj.getTime()) || endObj < startObj) {
+        setError("End date and time cannot be earlier than start date and time.");
+        return;
+      }
+      endIso = endObj.toISOString();
+    }
+    if (ticketPrice === "" || Number.isNaN(parsedPrice) || parsedPrice < 0) {
+      setError("Ticket price must be 0 or greater.");
+      return;
+    }
+    if (!Number.isInteger(parsedSeats) || parsedSeats < 0) {
+      setError("Available seats must be a whole number of 0 or more.");
+      return;
+    }
+
+    const artists = artistsText
+      .split(",")
+      .map((item) => item.trim())
+      .filter(Boolean);
+
+    const payload = {
+      event_code: trimmedCode,
+      name: trimmedTitle,
+      venue: trimmedVenue,
+      category,
+      event_datetime: startObj.toISOString(),
+      end_datetime: endIso,
+      ticket_price: parsedPrice.toFixed(2),
+      available_seats: parsedSeats,
+      description: description.trim() || null,
+      banner_image: bannerImage.trim() || null,
+      artists: artists.length > 0 ? artists : [],
+      venue_type: venueType,
+      full_address: fullAddress.trim() || null,
+      city: city.trim() || null,
+      state: stateName.trim() || null,
+      pin_code: pinCode.trim() || null,
+      organizer_name: organizerName.trim() || null,
+      contact_email: contactEmail.trim() || null,
+      contact_phone: contactPhone.trim() || null,
+      cancellation_policy: cancellationPolicy.trim() || null,
+      ticket_tiers: null,
+    };
+
+    setSaving(true);
+    try {
+      await eventsApi.updateHosted(String(event.id), payload);
+      await onSaved("Event settings updated successfully.");
+    } catch (err) {
+      setError(extractErrorMessage(err, "Unable to update event settings."));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <form
+      onSubmit={handleSubmit}
+      noValidate
+      className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6"
+    >
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+        <div>
+          <h2 className="text-lg font-extrabold text-slate-900">Event Settings &amp; Edit</h2>
+          <p className="text-xs text-slate-500">
+            Update details for event #{event.id}. Changes save directly to PostgreSQL without duplicating the event.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onCancel}
+          className="rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+        >
+          Back to Dashboard
+        </button>
+      </div>
+
+      <div className="mb-4">
+        <StatusBanner type="error" message={error} onDismiss={() => setError("")} />
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label htmlFor="edit-event-title" className="block text-xs font-semibold text-slate-700">
+            Event Title
+          </label>
+          <input
+            id="edit-event-title"
+            type="text"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-violet-600 focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="edit-event-code" className="block text-xs font-semibold text-slate-700">
+            Event Code
+          </label>
+          <input
+            id="edit-event-code"
+            type="text"
+            value={eventCode}
+            onChange={(e) => setEventCode(e.target.value)}
+            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm text-slate-900 focus:border-violet-600 focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="edit-event-category" className="block text-xs font-semibold text-slate-700">
+            Category
+          </label>
+          <select
+            id="edit-event-category"
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-violet-600 focus:outline-none"
+          >
+            <option value="concert">Concert</option>
+            <option value="conference">Conference</option>
+            <option value="sports">Sports</option>
+            <option value="theatre">Theatre</option>
+          </select>
+        </div>
+
+        <div>
+          <label htmlFor="edit-venue-type" className="block text-xs font-semibold text-slate-700">
+            Venue Type
+          </label>
+          <select
+            id="edit-venue-type"
+            value={venueType}
+            onChange={(e) => setVenueType(e.target.value)}
+            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-violet-600 focus:outline-none"
+          >
+            <option value="physical">Physical Venue</option>
+            <option value="online">Online / Virtual</option>
+          </select>
+        </div>
+
+        <div>
+          <label htmlFor="edit-event-venue" className="block text-xs font-semibold text-slate-700">
+            Venue Name
+          </label>
+          <input
+            id="edit-event-venue"
+            type="text"
+            value={venue}
+            onChange={(e) => setVenue(e.target.value)}
+            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-violet-600 focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="edit-banner-image" className="block text-xs font-semibold text-slate-700">
+            Banner Image URL
+          </label>
+          <input
+            id="edit-banner-image"
+            type="text"
+            value={bannerImage}
+            onChange={(e) => setBannerImage(e.target.value)}
+            placeholder="/images/categories/concert.png"
+            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-violet-600 focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="edit-start-date" className="block text-xs font-semibold text-slate-700">
+            Start Date
+          </label>
+          <input
+            id="edit-start-date"
+            type="date"
+            value={startDate}
+            onChange={(e) => setStartDate(e.target.value)}
+            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-violet-600 focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="edit-start-time" className="block text-xs font-semibold text-slate-700">
+            Start Time
+          </label>
+          <input
+            id="edit-start-time"
+            type="time"
+            value={startTime}
+            onChange={(e) => setStartTime(e.target.value)}
+            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-violet-600 focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="edit-end-date" className="block text-xs font-semibold text-slate-700">
+            End Date
+          </label>
+          <input
+            id="edit-end-date"
+            type="date"
+            value={endDate}
+            onChange={(e) => setEndDate(e.target.value)}
+            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-violet-600 focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="edit-end-time" className="block text-xs font-semibold text-slate-700">
+            End Time
+          </label>
+          <input
+            id="edit-end-time"
+            type="time"
+            value={endTime}
+            onChange={(e) => setEndTime(e.target.value)}
+            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-violet-600 focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="edit-ticket-price" className="block text-xs font-semibold text-slate-700">
+            Ticket Price (₹)
+          </label>
+          <input
+            id="edit-ticket-price"
+            type="number"
+            min="0"
+            step="0.01"
+            value={ticketPrice}
+            onChange={(e) => setTicketPrice(e.target.value)}
+            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-violet-600 focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="edit-available-seats" className="block text-xs font-semibold text-slate-700">
+            Available Seats
+          </label>
+          <input
+            id="edit-available-seats"
+            type="number"
+            min="0"
+            step="1"
+            value={availableSeats}
+            onChange={(e) => setAvailableSeats(e.target.value)}
+            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-violet-600 focus:outline-none"
+          />
+        </div>
+
+        <div className="sm:col-span-2">
+          <label htmlFor="edit-description" className="block text-xs font-semibold text-slate-700">
+            Event Description
+          </label>
+          <textarea
+            id="edit-description"
+            rows={3}
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-violet-600 focus:outline-none"
+          />
+        </div>
+
+        <div className="sm:col-span-2">
+          <label htmlFor="edit-artists" className="block text-xs font-semibold text-slate-700">
+            Artists &amp; Performers (comma separated)
+          </label>
+          <input
+            id="edit-artists"
+            type="text"
+            value={artistsText}
+            onChange={(e) => setArtistsText(e.target.value)}
+            placeholder="Martin Garrix, Alan Walker"
+            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-violet-600 focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="edit-city" className="block text-xs font-semibold text-slate-700">
+            City
+          </label>
+          <input
+            id="edit-city"
+            type="text"
+            value={city}
+            onChange={(e) => setCity(e.target.value)}
+            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-violet-600 focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="edit-organizer-name" className="block text-xs font-semibold text-slate-700">
+            Organizer Name / Company
+          </label>
+          <input
+            id="edit-organizer-name"
+            type="text"
+            value={organizerName}
+            onChange={(e) => setOrganizerName(e.target.value)}
+            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-violet-600 focus:outline-none"
+          />
+        </div>
+      </div>
+
+      <div className="mt-6 flex flex-wrap justify-end gap-3 border-t border-slate-100 pt-4">
+        <button
+          type="button"
+          onClick={onCancel}
+          className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          disabled={saving}
+          className="rounded-xl bg-gradient-to-r from-[#6d17ff] via-[#a832db] to-[#ff6136] px-5 py-2 text-xs font-bold text-white shadow-sm hover:opacity-95 disabled:opacity-60"
+        >
+          {saving ? "Saving..." : "Save Changes"}
+        </button>
+      </div>
+    </form>
+  );
+}

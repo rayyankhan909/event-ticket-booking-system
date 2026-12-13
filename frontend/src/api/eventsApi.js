@@ -51,6 +51,9 @@ export const eventsApi = {
     const { data } = await axiosClient.post(`/api/events/hosted/${eventId}/add-seats`, { seats });
     return data;
   },
+  removeHosted: async (eventId) => {
+    await axiosClient.delete(`/api/events/hosted/${eventId}`);
+  },
   update: async (eventId, payload) => {
     const { data } = await axiosClient.put(`/api/events/${eventId}`, payload);
     return data;
