@@ -127,3 +127,48 @@ def test_search_rejects_invalid_ranges(
         headers=user_headers,
     )
     assert bad_date.status_code == 422
+
+
+def test_search_filters_by_event_city_and_public_city(
+    client: TestClient,
+    admin_headers: dict[str, str],
+    user_headers: dict[str, str],
+) -> None:
+    now = datetime.now(timezone.utc)
+    events_payload = [
+        {
+            "event_code": "MUM-C1",
+            "name": "Wankhede Night Match",
+            "venue": "Wankhede Stadium",
+            "city": "Mumbai",
+            "category": "sports",
+            "event_datetime": (now + timedelta(days=4)).isoformat(),
+            "ticket_price": "999.00",
+            "available_seats": 50,
+        },
+        {
+            "event_code": "BLR-C2",
+            "name": "Tech Conference",
+            "venue": "Bangalore International Exhibition Centre",
+            "city": "Bengaluru",
+            "category": "conference",
+            "event_datetime": (now + timedelta(days=6)).isoformat(),
+            "ticket_price": "1499.00",
+            "available_seats": 80,
+        },
+    ]
+    for item in events_payload:
+        res = client.post("/api/events", json=item, headers=admin_headers)
+        assert res.status_code == 201
+
+    by_city_param = client.get("/api/public/events?city=Mumbai")
+    assert by_city_param.status_code == 200
+    assert [e["event_code"] for e in by_city_param.json()] == ["MUM-C1"]
+
+    by_q_city = client.get("/api/events/search?q=Mumbai", headers=user_headers)
+    assert by_q_city.status_code == 200
+    assert [e["event_code"] for e in by_q_city.json()] == ["MUM-C1"]
+
+    by_bengaluru = client.get("/api/public/events?city=Bengaluru")
+    assert by_bengaluru.status_code == 200
+    assert [e["event_code"] for e in by_bengaluru.json()] == ["BLR-C2"]

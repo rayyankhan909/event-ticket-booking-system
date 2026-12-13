@@ -161,9 +161,9 @@ export default function EventDetailsPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-white text-slate-900">
+      <div className="flex min-h-screen flex-col bg-white text-slate-900">
         <HomeHeader {...headerProps} />
-        <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+        <div className="mx-auto w-full max-w-6xl flex-1 px-4 py-14 sm:px-6">
           <LoadingSpinner label="Loading event details..." />
         </div>
         <HomeFooter {...footerProps} />
@@ -173,9 +173,9 @@ export default function EventDetailsPage() {
 
   if (error || !event) {
     return (
-      <div className="min-h-screen bg-white text-slate-900">
+      <div className="flex min-h-screen flex-col bg-white text-slate-900">
         <HomeHeader {...headerProps} />
-        <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6">
+        <div className="mx-auto w-full max-w-4xl flex-1 px-4 py-12 sm:px-6">
           <StatusBanner type="error" message={error || "Event not found."} />
           <div className="mt-5 flex flex-wrap gap-4">
             <Link to="/" className="text-sm font-semibold text-violet-700 hover:underline">
@@ -293,7 +293,7 @@ export default function EventDetailsPage() {
       </section>
 
       {/* Main Content Container */}
-      <div className="mx-auto max-w-6xl px-4 pb-12 pt-7 sm:px-6">
+      <div className="mx-auto w-full max-w-6xl flex-1 px-4 pb-12 pt-7 sm:px-6">
         <div className="grid gap-8 lg:grid-cols-12 lg:gap-10">
           {/* Left Content Column */}
           <div className="space-y-6 lg:col-span-8">

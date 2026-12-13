@@ -33,19 +33,46 @@ def parse_date_or_datetime(raw: str, *, is_end: bool) -> datetime:
     return parsed_dt.astimezone(timezone.utc)
 
 
+CITY_SYNONYMS: dict[str, tuple[str, ...]] = {
+    "bengaluru": ("bengaluru", "bangalore"),
+    "bangalore": ("bengaluru", "bangalore"),
+    "delhi": ("delhi", "new delhi", "delhi ncr", "gurugram", "gurgaon", "noida"),
+    "new delhi": ("new delhi", "delhi", "delhi ncr", "gurugram", "gurgaon", "noida"),
+    "delhi ncr": ("delhi", "new delhi", "delhi ncr", "gurugram", "gurgaon", "noida"),
+    "mumbai": ("mumbai", "bombay"),
+    "kolkata": ("kolkata", "calcutta"),
+    "chennai": ("chennai", "madras"),
+}
+
+
+def _city_terms(raw_city: str) -> list[str]:
+    """Return normalized city search variants so aliases like Bengaluru/Bangalore match reliably."""
+    cleaned = raw_city.strip()
+    if not cleaned:
+        return []
+    lowered = cleaned.lower()
+    variants = CITY_SYNONYMS.get(lowered, (cleaned,))
+    seen: list[str] = []
+    for item in (cleaned, *variants):
+        if item.lower() not in {x.lower() for x in seen}:
+            seen.append(item)
+    return seen
+
+
 def search_upcoming_events(
     db: Session,
     *,
     q: str | None = None,
     name: str | None = None,
     venue: str | None = None,
+    city: str | None = None,
     category: EventCategory | None = None,
     start_date: str | None = None,
     end_date: str | None = None,
     min_price: Decimal | None = None,
     max_price: Decimal | None = None,
 ) -> list[Event]:
-    """Search upcoming events by keyword, name, venue, category, date range, and price range."""
+    """Search upcoming events by keyword, name, venue, city, category, date range, and price range."""
     start_dt = parse_date_or_datetime(start_date, is_end=False) if start_date else None
     end_dt = parse_date_or_datetime(end_date, is_end=True) if end_date else None
 
@@ -58,19 +85,39 @@ def search_upcoming_events(
     stmt = select(Event).where(Event.event_datetime > now)
 
     if q is not None and q.strip():
-        pattern = f"%{q.strip()}%"
-        stmt = stmt.where(
-            or_(
-                Event.name.ilike(pattern),
-                Event.venue.ilike(pattern),
-                Event.category.ilike(pattern),
-                Event.event_code.ilike(pattern),
+        q_clauses = []
+        for term in _city_terms(q):
+            pattern = f"%{term}%"
+            q_clauses.extend(
+                [
+                    Event.name.ilike(pattern),
+                    Event.venue.ilike(pattern),
+                    Event.city.ilike(pattern),
+                    Event.state.ilike(pattern),
+                    Event.full_address.ilike(pattern),
+                    Event.category.ilike(pattern),
+                    Event.event_code.ilike(pattern),
+                ]
             )
-        )
+        stmt = stmt.where(or_(*q_clauses))
     if name is not None and name.strip():
         stmt = stmt.where(Event.name.ilike(f"%{name.strip()}%"))
     if venue is not None and venue.strip():
         stmt = stmt.where(Event.venue.ilike(f"%{venue.strip()}%"))
+    if city is not None and city.strip():
+        city_clauses = []
+        for term in _city_terms(city):
+            pattern = f"%{term}%"
+            city_clauses.extend(
+                [
+                    Event.city.ilike(pattern),
+                    Event.venue.ilike(pattern),
+                    Event.state.ilike(pattern),
+                    Event.full_address.ilike(pattern),
+                    Event.name.ilike(pattern),
+                ]
+            )
+        stmt = stmt.where(or_(*city_clauses))
     if category is not None:
         stmt = stmt.where(Event.category == category.value)
     if start_dt is not None:

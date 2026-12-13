@@ -45,9 +45,9 @@ export function AppRoutes() {
     /^\/hosted-events\/[^/]+(\/settings)?$/.test(location.pathname);
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
+    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
       {!hideDefaultNavbar && <Navbar />}
-      <main>
+      <main className="flex flex-1 flex-col">
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/login" element={<LoginPage />} />

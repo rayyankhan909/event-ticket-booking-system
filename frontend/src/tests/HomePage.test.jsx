@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -360,5 +360,59 @@ describe("OnShow Homepage", () => {
       );
     });
     expect(scrollToSpy).not.toHaveBeenCalledWith(0, 0);
+  });
+
+  it("filters Trending in India and Events Near You accurately using event.city when a city is clicked", async () => {
+    const user = userEvent.setup();
+    const cityEvents = [
+      {
+        id: 21,
+        event_code: "MUM-99",
+        name: "Startup Connect",
+        venue: "Jio World Convention Centre",
+        city: "Mumbai",
+        category: "conference",
+        event_datetime: future1,
+        ticket_price: "999.00",
+        available_seats: 100,
+      },
+      {
+        id: 22,
+        event_code: "GOA-99",
+        name: "Neon Beats EDM",
+        venue: "Vagator Festival Arena",
+        city: "Goa",
+        category: "concert",
+        event_datetime: future2,
+        ticket_price: "2499.00",
+        available_seats: 200,
+      },
+    ];
+    eventsApi.listPublic
+      .mockResolvedValueOnce(cityEvents)
+      .mockResolvedValueOnce([cityEvents[1]]);
+
+    render(
+      <MemoryRouter initialEntries={["/"]}>
+        <AuthProvider>
+          <HomePage />
+        </AuthProvider>
+      </MemoryRouter>
+    );
+
+    expect(await screen.findAllByText("Startup Connect")).not.toHaveLength(0);
+
+    await user.click(screen.getByRole("button", { name: /^goa$/i }));
+
+    await waitFor(() => {
+      expect(eventsApi.listPublic).toHaveBeenCalledWith(expect.objectContaining({ city: "Goa" }));
+    });
+    const nearYouHeading = screen.getByRole("heading", { name: /events near you \(goa\)/i });
+    const nearYouSection = nearYouHeading.closest("section");
+    const trendingSection = document.getElementById("explore-events");
+    expect(within(trendingSection).getByText("Neon Beats EDM")).toBeInTheDocument();
+    expect(within(trendingSection).queryByText("Startup Connect")).not.toBeInTheDocument();
+    expect(within(nearYouSection).getByText("Neon Beats EDM")).toBeInTheDocument();
+    expect(within(nearYouSection).queryByText("Startup Connect")).not.toBeInTheDocument();
   });
 });

@@ -73,6 +73,27 @@ function WhyIcon({ kind }) {
   );
 }
 
+const CITY_TERMS = {
+  bengaluru: ["bengaluru", "bangalore"],
+  bangalore: ["bengaluru", "bangalore"],
+  "delhi ncr": ["delhi", "new delhi", "delhi ncr", "gurugram", "gurgaon", "noida"],
+  "new delhi": ["new delhi", "delhi", "delhi ncr", "gurugram", "gurgaon", "noida"],
+  mumbai: ["mumbai", "bombay"],
+  kolkata: ["kolkata", "calcutta"],
+  chennai: ["chennai", "madras"],
+};
+
+function matchesEventCity(event, cityLabel) {
+  const lowered = (cityLabel || "").trim().toLowerCase();
+  if (!lowered || lowered === "all cities") return true;
+  const terms = CITY_TERMS[lowered] || [lowered];
+  const haystack = [event.city, event.venue, event.state, event.full_address, event.name]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
+  return terms.some((term) => haystack.includes(term));
+}
+
 export default function HomePage() {
   const { isAuthenticated, welcomeMessage } = useAuth();
   const navigate = useNavigate();
@@ -200,7 +221,7 @@ export default function HomePage() {
       return;
     }
     const queryTerm = city === "Delhi NCR" ? "Delhi" : city;
-    await applyFilter({ q: queryTerm }, `City: ${city}`);
+    await applyFilter({ city: queryTerm }, `City: ${city}`);
     scrollToSection("explore-events");
   };
 
@@ -255,13 +276,8 @@ export default function HomePage() {
 
   const nearYouEvents = useMemo(() => {
     if (selectedCity === "All Cities") return allEvents.slice(0, 4);
-    const cityToken = (selectedCity === "Delhi NCR" ? "Delhi" : selectedCity).toLowerCase();
-    const matched = allEvents.filter(
-      (e) =>
-        e.venue.toLowerCase().includes(cityToken) ||
-        e.name.toLowerCase().includes(cityToken)
-    );
-    return (matched.length > 0 ? matched : allEvents).slice(0, 4);
+    const matched = allEvents.filter((e) => matchesEventCity(e, selectedCity));
+    return matched.slice(0, 4);
   }, [allEvents, selectedCity]);
 
   const concertEvents = useMemo(

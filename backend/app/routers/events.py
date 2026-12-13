@@ -43,6 +43,7 @@ class EventSearchParams:
     q: str | None = Query(default=None)
     name: str | None = Query(default=None)
     venue: str | None = Query(default=None)
+    city: str | None = Query(default=None)
     category: EventCategory | None = Query(default=None)
     start_date: str | None = Query(default=None)
     end_date: str | None = Query(default=None)
@@ -154,6 +155,7 @@ def search_events_endpoint(
         q=filters.q,
         name=filters.name,
         venue=filters.venue,
+        city=filters.city,
         category=filters.category,
         start_date=filters.start_date,
         end_date=filters.end_date,
@@ -235,6 +237,7 @@ def list_public_upcoming_events_endpoint(
         q=filters.q,
         name=filters.name,
         venue=filters.venue,
+        city=filters.city,
         category=filters.category,
         start_date=filters.start_date,
         end_date=filters.end_date,
