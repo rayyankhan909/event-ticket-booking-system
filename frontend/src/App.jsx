@@ -7,6 +7,8 @@ import AdminDashboardPage from "./pages/AdminDashboardPage";
 import EventDetailsPage from "./pages/EventDetailsPage";
 import EventsPage from "./pages/EventsPage";
 import HomePage from "./pages/HomePage";
+import HostedEventDetailPage from "./pages/HostedEventDetailPage";
+import HostedEventsPage from "./pages/HostedEventsPage";
 import ListEventPage from "./pages/ListEventPage";
 import LoginPage from "./pages/LoginPage";
 import MyBookingsPage from "./pages/MyBookingsPage";
@@ -15,8 +17,11 @@ import RegisterPage from "./pages/RegisterPage";
 export function AppRoutes() {
   const location = useLocation();
   const hideDefaultNavbar =
-    ["/", "/login", "/register", "/account"].includes(location.pathname) ||
-    /^\/events\/[^/]+$/.test(location.pathname);
+    ["/", "/login", "/register", "/account", "/list-event", "/host-event", "/hosted-events"].includes(
+      location.pathname
+    ) ||
+    /^\/events\/[^/]+$/.test(location.pathname) ||
+    /^\/hosted-events\/[^/]+$/.test(location.pathname);
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
@@ -33,6 +38,30 @@ export function AppRoutes() {
             element={
               <ProtectedRoute>
                 <ListEventPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/host-event"
+            element={
+              <ProtectedRoute>
+                <ListEventPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/hosted-events"
+            element={
+              <ProtectedRoute>
+                <HostedEventsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/hosted-events/:id"
+            element={
+              <ProtectedRoute>
+                <HostedEventDetailPage />
               </ProtectedRoute>
             }
           />

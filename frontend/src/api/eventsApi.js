@@ -35,6 +35,22 @@ export const eventsApi = {
     const { data } = await axiosClient.post("/api/events/submit", payload);
     return data;
   },
+  listHostedMine: async () => {
+    const { data } = await axiosClient.get("/api/events/hosted/me");
+    return data;
+  },
+  getHostedById: async (eventId) => {
+    const { data } = await axiosClient.get(`/api/events/hosted/${eventId}`);
+    return data;
+  },
+  updateHosted: async (eventId, payload) => {
+    const { data } = await axiosClient.put(`/api/events/hosted/${eventId}`, payload);
+    return data;
+  },
+  addHostedSeats: async (eventId, seats) => {
+    const { data } = await axiosClient.post(`/api/events/hosted/${eventId}/add-seats`, { seats });
+    return data;
+  },
   update: async (eventId, payload) => {
     const { data } = await axiosClient.put(`/api/events/${eventId}`, payload);
     return data;

@@ -24,6 +24,7 @@ vi.mock("../api/eventsApi", () => ({
     search: vi.fn(),
     getById: vi.fn(),
     submitUserEvent: vi.fn(),
+    listHostedMine: vi.fn(),
   },
 }));
 
@@ -42,14 +43,14 @@ const SAMPLE_EVENT = {
 
 describe("Guest Browsing and User Event Listing", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    vi.resetAllMocks();
     localStorage.clear();
     sessionStorage.clear();
     window.scrollTo = vi.fn();
   });
 
   it("lets guests view event details without login and requires login only when clicking Book Tickets", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     eventsApi.getPublicById.mockResolvedValueOnce(SAMPLE_EVENT);
 
     render(
@@ -70,7 +71,7 @@ describe("Guest Browsing and User Event Listing", () => {
   });
 
   it("redirects guest clicking List Your Event to login, and lets regular USER submit an event", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     eventsApi.listPublic.mockResolvedValueOnce([SAMPLE_EVENT]);
 
     const { unmount } = render(
@@ -112,6 +113,23 @@ describe("Guest Browsing and User Event Listing", () => {
       created_by_user_id: 9,
     });
 
+    eventsApi.listHostedMine.mockResolvedValueOnce([
+      {
+        id: 22,
+        event_code: "INDIE-22",
+        name: "Indie Acoustic Night",
+        venue: "Bandra, Mumbai",
+        category: "concert",
+        event_datetime: futureDate,
+        ticket_price: "599.00",
+        available_seats: 60,
+        total_seats: 60,
+        confirmed_bookings_count: 0,
+        tickets_sold: 0,
+        total_revenue: "0.00",
+      },
+    ]);
+
     render(
       <MemoryRouter initialEntries={["/"]}>
         <AuthProvider>
@@ -123,15 +141,17 @@ describe("Guest Browsing and User Event Listing", () => {
     expect(await screen.findByText("Welcome, Priya")).toBeInTheDocument();
 
     await user.click(screen.getByRole("link", { name: /list your event/i }));
-    expect(await screen.findByRole("heading", { name: /list your event/i })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: /create & list your event/i })).toBeInTheDocument();
 
     await user.type(screen.getByLabelText(/event code/i), "INDIE-22");
-    await user.type(screen.getByLabelText(/event name/i), "Indie Acoustic Night");
-    await user.type(screen.getByLabelText(/venue/i), "Bandra, Mumbai");
-    await user.type(screen.getByLabelText(/date & time/i), "2027-02-10T19:00");
-    await user.type(screen.getByLabelText(/price/i), "599");
-    await user.type(screen.getByLabelText(/^seats$/i), "60");
-    await user.click(screen.getByRole("button", { name: /create event/i }));
+    await user.type(screen.getByLabelText(/event title/i), "Indie Acoustic Night");
+    await user.type(screen.getByLabelText(/start date/i), "2027-02-10");
+    await user.type(screen.getByLabelText(/start time/i), "19:00");
+    await user.type(screen.getByLabelText(/venue name/i), "Bandra, Mumbai");
+    await user.type(screen.getAllByLabelText(/tier price/i)[0], "599");
+    await user.type(screen.getAllByLabelText(/tier quantity/i)[0], "60");
+    await user.click(screen.getByLabelText(/i agree to onshow host terms/i));
+    await user.click(screen.getByRole("button", { name: /publish event/i }));
 
     await waitFor(() => {
       expect(eventsApi.submitUserEvent).toHaveBeenCalledWith(
