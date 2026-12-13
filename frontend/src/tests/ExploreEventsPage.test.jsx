@@ -291,7 +291,7 @@ describe("Explore Events Page Redesign", () => {
     expect(await screen.findByText("Sunburn Festival 2026")).toBeInTheDocument();
     const bookButtons = screen.getAllByRole("button", { name: /^book now$/i });
     await user.click(bookButtons[0]);
-    expect(await screen.findByRole("button", { name: /confirm booking/i })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /proceed to payment/i })).toBeInTheDocument();
   });
 
   it("displays loading, empty backend, no-match filter, and error retry states cleanly", async () => {

@@ -6,8 +6,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { authApi } from "../api/authApi";
 import { bookingsApi } from "../api/bookingsApi";
 import { eventsApi } from "../api/eventsApi";
+import { paymentsApi } from "../api/paymentsApi";
 import { AppRoutes } from "../App";
-import BookingModal from "../components/BookingModal";
+import PaymentPage from "../pages/PaymentPage";
 import { AuthProvider } from "../context/AuthContext";
 
 vi.mock("../api/authApi", () => ({
@@ -31,6 +32,14 @@ vi.mock("../api/eventsApi", () => ({
   eventsApi: {
     listUpcoming: vi.fn(),
     listPublic: vi.fn(),
+  },
+}));
+
+vi.mock("../api/paymentsApi", () => ({
+  paymentsApi: {
+    initiateDemo: vi.fn(),
+    getDemo: vi.fn(),
+    confirmDemo: vi.fn(),
   },
 }));
 
@@ -104,41 +113,61 @@ describe("Ticket Booking & My Tickets UI Redesign", () => {
     window.scrollTo = vi.fn();
   });
 
-  it("prevents duplicate booking submissions on repeated clicks and shows persistent booking reference", async () => {
+  it("prevents duplicate payment confirmations on repeated clicks and shows persistent booking reference", async () => {
     const user = userEvent.setup({ delay: null });
-    let resolveBooking;
-    bookingsApi.bookTickets.mockImplementationOnce(
+    setupAuth();
+    paymentsApi.getDemo.mockResolvedValueOnce({
+      id: 51,
+      transaction_id: "TXNDUPLOCK1",
+      user_id: 7,
+      event_id: 1,
+      ticket_count: 2,
+      price_per_ticket: "2999.00",
+      total_amount: "5998.00",
+      payment_method: null,
+      status: "PENDING",
+      event: { ...UPCOMING_BOOKING.event, available_seats: 10 },
+      booking: null,
+    });
+    let resolveConfirm;
+    paymentsApi.confirmDemo.mockImplementationOnce(
       () =>
         new Promise((resolve) => {
-          resolveBooking = resolve;
+          resolveConfirm = resolve;
         })
     );
 
     render(
-      <MemoryRouter>
-        <BookingModal
-          event={{
-            id: 1,
-            name: "Sunburn Festival 2026",
-            venue: "Vagator Beach, Goa",
-            event_datetime: futureDate,
-            ticket_price: "2999.00",
-            available_seats: 10,
-          }}
-          onClose={vi.fn()}
-          onSuccess={vi.fn()}
-        />
+      <MemoryRouter initialEntries={["/payment?txn=TXNDUPLOCK1"]}>
+        <AuthProvider>
+          <PaymentPage />
+        </AuthProvider>
       </MemoryRouter>
     );
 
-    const confirmBtn = screen.getByRole("button", { name: /confirm booking/i });
-    await user.dblClick(confirmBtn);
+    expect(await screen.findByText("TXNDUPLOCK1")).toBeInTheDocument();
+    await user.type(screen.getByPlaceholderText(/enter demo upi id/i), "suhail@upi");
 
-    expect(bookingsApi.bookTickets).toHaveBeenCalledTimes(1);
+    const verifyBtn = screen.getByRole("button", { name: /verify & pay/i });
+    await user.dblClick(verifyBtn);
 
-    resolveBooking(UPCOMING_BOOKING);
+    expect(paymentsApi.confirmDemo).toHaveBeenCalledTimes(1);
+
+    resolveConfirm({
+      id: 51,
+      transaction_id: "TXNDUPLOCK1",
+      user_id: 7,
+      event_id: 1,
+      ticket_count: 2,
+      price_per_ticket: "2999.00",
+      total_amount: "5998.00",
+      payment_method: "upi",
+      status: "SUCCEEDED",
+      event: { ...UPCOMING_BOOKING.event, available_seats: 8 },
+      booking: UPCOMING_BOOKING,
+    });
     expect(await screen.findByText(/booking confirmed/i)).toBeInTheDocument();
-    expect(screen.getByText(/ON7K2M9P4QX/)).toBeInTheDocument();
+    expect(screen.getAllByText(/ON7K2M9P4QX/).length).toBeGreaterThan(0);
     expect(screen.getByRole("link", { name: /view my tickets/i })).toHaveAttribute(
       "href",
       "/my-bookings?booking=101"

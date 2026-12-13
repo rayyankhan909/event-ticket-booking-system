@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { authApi } from "../api/authApi";
 import { bookingsApi } from "../api/bookingsApi";
 import { eventsApi } from "../api/eventsApi";
+import { paymentsApi } from "../api/paymentsApi";
 import { AppRoutes } from "../App";
 import { AuthProvider } from "../context/AuthContext";
 
@@ -30,6 +31,15 @@ vi.mock("../api/eventsApi", () => ({
 vi.mock("../api/bookingsApi", () => ({
   bookingsApi: {
     bookTickets: vi.fn(),
+    downloadPdf: vi.fn(),
+  },
+}));
+
+vi.mock("../api/paymentsApi", () => ({
+  paymentsApi: {
+    initiateDemo: vi.fn(),
+    getDemo: vi.fn(),
+    confirmDemo: vi.fn(),
   },
 }));
 
@@ -247,18 +257,46 @@ describe("Event Details Page", () => {
     ).toBeInTheDocument();
   });
 
-  it("allows authenticated user to book tickets and refreshes available seats", async () => {
+  it("allows authenticated user to proceed from ticket selection through demo payment confirmation", async () => {
     const user = userEvent.setup();
     setupAuthenticatedUser();
-    eventsApi.getById
-      .mockResolvedValueOnce({ ...BASE_EVENT, available_seats: 30 })
-      .mockResolvedValueOnce({ ...BASE_EVENT, available_seats: 28 });
-    bookingsApi.bookTickets.mockResolvedValueOnce({
-      id: 77,
+    eventsApi.getById.mockResolvedValue({ ...BASE_EVENT, available_seats: 30 });
+    paymentsApi.initiateDemo.mockResolvedValueOnce({
+      id: 10,
+      transaction_id: "TXN99887766",
+      user_id: 14,
+      event_id: 1,
       ticket_count: 2,
       price_per_ticket: "2999.00",
       total_amount: "5998.00",
-      status: "CONFIRMED",
+      payment_method: null,
+      status: "PENDING",
+      event: { ...BASE_EVENT, available_seats: 30 },
+      booking: null,
+    });
+    paymentsApi.confirmDemo.mockResolvedValueOnce({
+      id: 10,
+      transaction_id: "TXN99887766",
+      user_id: 14,
+      event_id: 1,
+      ticket_count: 2,
+      price_per_ticket: "2999.00",
+      total_amount: "5998.00",
+      payment_method: "upi",
+      status: "SUCCEEDED",
+      event: { ...BASE_EVENT, available_seats: 28 },
+      booking: {
+        id: 77,
+        booking_reference: "ON77EVENT88",
+        user_id: 14,
+        event_id: 1,
+        ticket_count: 2,
+        price_per_ticket: "2999.00",
+        total_amount: "5998.00",
+        status: "CONFIRMED",
+        booked_at: new Date().toISOString(),
+        event: { ...BASE_EVENT, available_seats: 28 },
+      },
     });
 
     render(
@@ -273,12 +311,13 @@ describe("Event Details Page", () => {
     const qtyInput = await screen.findByLabelText(/number of tickets/i);
     await user.clear(qtyInput);
     await user.type(qtyInput, "2");
-    await user.click(screen.getByRole("button", { name: /confirm booking/i }));
+    await user.click(screen.getByRole("button", { name: /proceed to payment/i }));
 
-    expect(await screen.findByText(/booking #77 is confirmed/i)).toBeInTheDocument();
-    await waitFor(() => {
-      expect(eventsApi.getById).toHaveBeenCalledTimes(2);
-    });
+    expect(await screen.findByText("TXN99887766")).toBeInTheDocument();
+    await user.type(screen.getByPlaceholderText(/enter demo upi id/i), "rayyan@upi");
+    await user.click(screen.getByRole("button", { name: /verify & pay/i }));
+
+    expect((await screen.findAllByText(/ON77EVENT88/)).length).toBeGreaterThan(0);
   });
 
   it("displays loading state, API error state, and disabled sold-out / past-event booking states", async () => {

@@ -12,6 +12,7 @@ import HostedEventsPage from "./pages/HostedEventsPage";
 import ListEventPage from "./pages/ListEventPage";
 import LoginPage from "./pages/LoginPage";
 import MyBookingsPage from "./pages/MyBookingsPage";
+import PaymentPage from "./pages/PaymentPage";
 import RegisterPage from "./pages/RegisterPage";
 
 export function AppRoutes() {
@@ -29,6 +30,7 @@ export function AppRoutes() {
       "/hosted-events",
       "/my-bookings",
       "/my-tickets",
+      "/payment",
     ].includes(location.pathname) ||
     /^\/events\/[^/]+$/.test(location.pathname) ||
     /^\/hosted-events\/[^/]+(\/settings)?$/.test(location.pathname);
@@ -105,6 +107,14 @@ export function AppRoutes() {
             element={
               <ProtectedRoute>
                 <MyBookingsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/payment"
+            element={
+              <ProtectedRoute>
+                <PaymentPage />
               </ProtectedRoute>
             }
           />

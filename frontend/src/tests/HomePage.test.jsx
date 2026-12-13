@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { authApi } from "../api/authApi";
@@ -151,7 +151,12 @@ describe("OnShow Homepage", () => {
     expect(await screen.findByText("Login Page")).toBeInTheDocument();
   });
 
-  it("allows authenticated user on homepage to open BookingModal and book tickets", async () => {
+  function PaymentLocationSpy() {
+    const loc = useLocation();
+    return <div>Payment Route: {loc.pathname + loc.search}</div>;
+  }
+
+  it("allows authenticated user on homepage to open BookingModal and proceed to payment", async () => {
     const user = userEvent.setup();
     localStorage.setItem("onshow_token", "jwt-token");
     localStorage.setItem(
@@ -165,19 +170,14 @@ describe("OnShow Homepage", () => {
       role: "USER",
     });
     eventsApi.listUpcoming.mockResolvedValue(SAMPLE_EVENTS);
-    bookingsApi.bookTickets.mockResolvedValueOnce({
-      id: 42,
-      ticket_count: 2,
-      price_per_ticket: "1499.00",
-      total_amount: "2998.00",
-      status: "CONFIRMED",
-      event: SAMPLE_EVENTS[0],
-    });
 
     render(
       <MemoryRouter initialEntries={["/"]}>
         <AuthProvider>
-          <HomePage />
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/payment" element={<PaymentLocationSpy />} />
+          </Routes>
         </AuthProvider>
       </MemoryRouter>
     );
@@ -188,12 +188,9 @@ describe("OnShow Homepage", () => {
     const qtyInput = await screen.findByLabelText(/number of tickets/i);
     await user.clear(qtyInput);
     await user.type(qtyInput, "2");
-    await user.click(screen.getByRole("button", { name: /confirm booking/i }));
+    await user.click(screen.getByRole("button", { name: /proceed to payment/i }));
 
-    await waitFor(() => {
-      expect(bookingsApi.bookTickets).toHaveBeenCalledWith(1, 2);
-      expect(screen.getByText(/booking confirmed/i)).toBeInTheDocument();
-    });
+    expect(await screen.findByText("Payment Route: /payment?eventId=1&tickets=2")).toBeInTheDocument();
   });
 
   it("renders valid local image assets for hero, events, categories, cities, and venues", async () => {

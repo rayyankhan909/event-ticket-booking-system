@@ -53,6 +53,13 @@ class ValidationBusinessError(AppError):
         super().__init__(detail=detail, status_code=422)
 
 
+class PaymentFailedError(AppError):
+    """Raised when a simulated or gateway payment fails to complete."""
+
+    def __init__(self, detail: str = "Simulated demo payment failed.") -> None:
+        super().__init__(detail=detail, status_code=402)
+
+
 def register_exception_handlers(app: FastAPI) -> None:
     """Register centralized exception handlers on the FastAPI application."""
 

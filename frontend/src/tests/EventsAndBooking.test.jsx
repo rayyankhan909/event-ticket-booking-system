@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { authApi } from "../api/authApi";
@@ -30,6 +30,11 @@ vi.mock("../api/bookingsApi", () => ({
 
 const futureDate = new Date(Date.now() + 5 * 86400000).toISOString();
 const pastDate = new Date(Date.now() - 2 * 86400000).toISOString();
+
+function PaymentTargetSpy() {
+  const loc = useLocation();
+  return <div>Checkout {loc.pathname + loc.search}</div>;
+}
 
 describe("EventsPage and Booking Flow", () => {
   beforeEach(() => {
@@ -83,9 +88,12 @@ describe("EventsPage and Booking Flow", () => {
     ]);
 
     render(
-      <MemoryRouter>
+      <MemoryRouter initialEntries={["/events"]}>
         <AuthProvider>
-          <EventsPage />
+          <Routes>
+            <Route path="/events" element={<EventsPage />} />
+            <Route path="/payment" element={<PaymentTargetSpy />} />
+          </Routes>
         </AuthProvider>
       </MemoryRouter>
     );
@@ -101,37 +109,13 @@ describe("EventsPage and Booking Flow", () => {
     expect(bookButtons[1]).toBeDisabled();
     expect(bookButtons[2]).toBeDisabled();
 
-    bookingsApi.bookTickets.mockResolvedValueOnce({
-      id: 99,
-      ticket_count: 2,
-      price_per_ticket: "50.00",
-      total_amount: "100.00",
-      status: "CONFIRMED",
-      event: { name: "Indie Rock Night" },
-    });
-    eventsApi.listUpcoming.mockResolvedValueOnce([
-      {
-        id: 1,
-        event_code: "CONC-1",
-        name: "Indie Rock Night",
-        venue: "Main Arena",
-        category: "concert",
-        event_datetime: futureDate,
-        ticket_price: "50.00",
-        available_seats: 8,
-      },
-    ]);
-
     await user.click(bookButtons[0]);
     const qtyInput = await screen.findByLabelText(/number of tickets/i);
     await user.clear(qtyInput);
     await user.type(qtyInput, "2");
-    await user.click(screen.getByRole("button", { name: /confirm booking/i }));
+    await user.click(screen.getByRole("button", { name: /proceed to payment/i }));
 
-    await waitFor(() => {
-      expect(bookingsApi.bookTickets).toHaveBeenCalledWith(1, 2);
-      expect(screen.getByText(/booking confirmed/i)).toBeInTheDocument();
-    });
+    expect(await screen.findByText("Checkout /payment?eventId=1&tickets=2")).toBeInTheDocument();
   });
 
   it("calls search API when filtering events", async () => {
@@ -151,9 +135,12 @@ describe("EventsPage and Booking Flow", () => {
     ]);
 
     render(
-      <MemoryRouter>
+      <MemoryRouter initialEntries={["/events"]}>
         <AuthProvider>
-          <EventsPage />
+          <Routes>
+            <Route path="/events" element={<EventsPage />} />
+            <Route path="/payment" element={<PaymentTargetSpy />} />
+          </Routes>
         </AuthProvider>
       </MemoryRouter>
     );
