@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="heroBg" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0e0a24"/>
+      <stop offset="50%" stop-color="#2b1055"/>
+      <stop offset="100%" stop-color="#1a0b2e"/>
+    </linearGradient>
+    <radialGradient id="spotLeft" cx="20%" cy="45%" r="45%">
+      <stop offset="0%" stop-color="#6366f1" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#6366f1" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="spotRight" cx="78%" cy="35%" r="42%">
+      <stop offset="0%" stop-color="#f97316" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#f97316" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="spotCenter" cx="50%" cy="60%" r="55%">
+      <stop offset="0%" stop-color="#a855f7" stop-opacity="0.38"/>
+      <stop offset="100%" stop-color="#a855f7" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1440" height="420" fill="url(#heroBg)"/>
+  <rect width="1440" height="420" fill="url(#spotLeft)"/>
+  <rect width="1440" height="420" fill="url(#spotRight)"/>
+  <rect width="1440" height="420" fill="url(#spotCenter)"/>
+  <circle cx="1145" cy="145" r="32" fill="#090617" opacity="0.85"/>
+  <path d="M1115,245 C1115,190 1175,190 1175,245 L1195,420 L1095,420 Z" fill="#090617" opacity="0.85"/>
+  <path fill="#000000" opacity="0.45" d="M0,360 Q40,320 75,365 Q110,335 145,370 Q180,315 215,360 Q260,330 300,368 Q350,320 390,365 Q440,335 480,370 Q540,325 590,365 Q640,335 690,372 Q740,320 790,362 Q840,335 890,368 Q940,325 995,365 Q1050,330 1100,370 Q1160,310 1210,360 Q1260,335 1310,368 Q1370,325 1440,360 L1440,420 L0,420 Z"/>
+</svg>
