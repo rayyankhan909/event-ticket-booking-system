@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { extractErrorMessage } from "../../api/axiosClient";
 import { eventsApi } from "../../api/eventsApi";
 import StatusBanner from "../StatusBanner";
+import SeatingConfigBuilder, { validateSeatingSections } from "../seats/SeatingConfigBuilder";
 
 function toDatePart(isoString) {
   if (!isoString) return "";
@@ -42,6 +43,16 @@ export default function EventSettingsForm({ event, onSaved, onCancel }) {
   const [contactEmail, setContactEmail] = useState("");
   const [contactPhone, setContactPhone] = useState("");
   const [cancellationPolicy, setCancellationPolicy] = useState("");
+  const [seatingType, setSeatingType] = useState("general_admission");
+  const [seatingSections, setSeatingSections] = useState([
+    {
+      name: "VIP Section",
+      category: "vip",
+      rowsText: "A, B",
+      seats_per_row: "10",
+      price: "2999",
+    },
+  ]);
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -70,6 +81,18 @@ export default function EventSettingsForm({ event, onSaved, onCancel }) {
     setContactEmail(event.contact_email || "");
     setContactPhone(event.contact_phone || "");
     setCancellationPolicy(event.cancellation_policy || "");
+    setSeatingType(event.seating_type || "general_admission");
+    if (Array.isArray(event.seating_sections) && event.seating_sections.length > 0) {
+      setSeatingSections(
+        event.seating_sections.map((sec) => ({
+          name: sec.name,
+          category: sec.category || "standard",
+          rowsText: Array.isArray(sec.rows) ? sec.rows.join(", ") : "",
+          seats_per_row: String(sec.seats_per_row ?? ""),
+          price: String(sec.price ?? ""),
+        }))
+      );
+    }
   }, [event]);
 
   const handleSubmit = async (e) => {
@@ -121,6 +144,21 @@ export default function EventSettingsForm({ event, onSaved, onCancel }) {
       return;
     }
 
+    let finalPrice = parsedPrice.toFixed(2);
+    let finalSeats = parsedSeats;
+    let validatedSections = null;
+
+    if (seatingType === "assigned") {
+      const checked = validateSeatingSections(seatingSections);
+      if (checked.error) {
+        setError(checked.error);
+        return;
+      }
+      finalPrice = checked.lowestPrice.toFixed(2);
+      finalSeats = checked.totalCapacity;
+      validatedSections = checked.serialized;
+    }
+
     const artists = artistsText
       .split(",")
       .map((item) => item.trim())
@@ -133,8 +171,8 @@ export default function EventSettingsForm({ event, onSaved, onCancel }) {
       category,
       event_datetime: startObj.toISOString(),
       end_datetime: endIso,
-      ticket_price: parsedPrice.toFixed(2),
-      available_seats: parsedSeats,
+      ticket_price: finalPrice,
+      available_seats: finalSeats,
       description: description.trim() || null,
       banner_image: bannerImage.trim() || null,
       artists: artists.length > 0 ? artists : [],
@@ -148,6 +186,8 @@ export default function EventSettingsForm({ event, onSaved, onCancel }) {
       contact_phone: contactPhone.trim() || null,
       cancellation_policy: cancellationPolicy.trim() || null,
       ticket_tiers: null,
+      seating_type: seatingType,
+      seating_sections: validatedSections,
     };
 
     setSaving(true);
@@ -351,7 +391,17 @@ export default function EventSettingsForm({ event, onSaved, onCancel }) {
             step="1"
             value={availableSeats}
             onChange={(e) => setAvailableSeats(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-violet-600 focus:outline-none"
+            disabled={seatingType === "assigned"}
+            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-violet-600 focus:outline-none disabled:bg-slate-100"
+          />
+        </div>
+
+        <div className="rounded-xl border border-slate-200 p-4 sm:col-span-2">
+          <SeatingConfigBuilder
+            seatingType={seatingType}
+            onSeatingTypeChange={setSeatingType}
+            sections={seatingSections}
+            onSectionsChange={setSeatingSections}
           />
         </div>
 

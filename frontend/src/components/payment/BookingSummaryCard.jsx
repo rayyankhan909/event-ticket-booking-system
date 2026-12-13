@@ -20,12 +20,32 @@ export default function BookingSummaryCard({ payment, submitting, onSubmitPaymen
       </div>
 
       <div className="border-b border-slate-100 py-3.5">
-        <p className="text-xs font-bold text-slate-900 sm:text-sm">
-          {payment.ticket_count}x General Access
-        </p>
-        <p className="mt-0.5 text-[11px] text-slate-500">
-          {formatINR(payment.price_per_ticket)} per ticket
-        </p>
+        {Array.isArray(payment.seats) && payment.seats.length > 0 ? (
+          <div className="space-y-1.5">
+            <p className="text-xs font-bold text-slate-900 sm:text-sm">
+              Selected Seats ({payment.seats.length})
+            </p>
+            <ul className="space-y-1 text-xs text-slate-600">
+              {payment.seats.map((seat) => (
+                <li key={seat.id} className="flex items-center justify-between gap-2">
+                  <span>
+                    {seat.section_name} &ndash; Row {seat.row_label}, Seat {seat.seat_number}
+                  </span>
+                  <span className="font-semibold text-slate-800">{formatINR(seat.price)}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : (
+          <>
+            <p className="text-xs font-bold text-slate-900 sm:text-sm">
+              {payment.ticket_count}x General Access
+            </p>
+            <p className="mt-0.5 text-[11px] text-slate-500">
+              {formatINR(payment.price_per_ticket)} per ticket
+            </p>
+          </>
+        )}
       </div>
 
       <div className="space-y-2 border-b border-slate-100 py-3.5 text-xs text-slate-600 sm:text-sm">

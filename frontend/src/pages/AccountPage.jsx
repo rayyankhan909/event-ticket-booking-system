@@ -236,6 +236,14 @@ export default function AccountPage() {
                 <p className="text-xs text-slate-500">
                   {booking.event?.venue} &bull; {formatEventDate(booking.event?.event_datetime)}
                 </p>
+                {Array.isArray(booking.seats) && booking.seats.length > 0 && (
+                  <p className="mt-1 text-[11px] font-semibold text-violet-700">
+                    Seats:{" "}
+                    {booking.seats
+                      .map((s) => `${s.section_name} Row ${s.row_label}-${s.seat_number}`)
+                      .join(", ")}
+                  </p>
+                )}
               </div>
               <div className="flex flex-col items-start gap-1.5 sm:items-end">
                 <p className="text-xs text-slate-500">

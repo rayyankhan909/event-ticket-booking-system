@@ -64,13 +64,33 @@ export default function PaymentConfirmationView({ payment }) {
             <div className="grid grid-cols-2 gap-4 pt-2 text-xs sm:text-sm">
               <div>
                 <span className="block text-slate-400">Tickets</span>
-                <strong className="text-slate-900">{booking.ticket_count}x General Access</strong>
+                <strong className="text-slate-900">
+                  {Array.isArray(booking.seats) && booking.seats.length > 0
+                    ? `${booking.ticket_count} Assigned Seat(s)`
+                    : `${booking.ticket_count}x General Access`}
+                </strong>
               </div>
               <div>
                 <span className="block text-slate-400">Total Amount</span>
                 <strong className="text-violet-700">{formatINR(booking.total_amount)}</strong>
               </div>
             </div>
+
+            {Array.isArray(booking.seats) && booking.seats.length > 0 && (
+              <div className="rounded-xl border border-violet-100 bg-violet-50/70 p-3 text-xs">
+                <p className="font-bold text-violet-900">Confirmed Seat Assignments</p>
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  {booking.seats.map((seat) => (
+                    <span
+                      key={seat.id}
+                      className="rounded-md border border-violet-200 bg-white px-2 py-1 font-semibold text-slate-800"
+                    >
+                      {seat.section_name} &bull; Row {seat.row_label}, Seat {seat.seat_number}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="flex flex-col items-center rounded-xl border border-slate-200 bg-slate-50 p-4">

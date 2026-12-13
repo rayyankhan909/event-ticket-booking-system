@@ -4,6 +4,7 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import { AuthProvider } from "./context/AuthContext";
 import AccountPage from "./pages/AccountPage";
 import AdminDashboardPage from "./pages/AdminDashboardPage";
+import ChooseSeatsPage from "./pages/ChooseSeatsPage";
 import EventDetailsPage from "./pages/EventDetailsPage";
 import ExploreEventsPage from "./pages/ExploreEventsPage";
 import HomePage from "./pages/HomePage";
@@ -32,7 +33,7 @@ export function AppRoutes() {
       "/my-tickets",
       "/payment",
     ].includes(location.pathname) ||
-    /^\/events\/[^/]+$/.test(location.pathname) ||
+    /^\/events\/[^/]+(\/seats)?$/.test(location.pathname) ||
     /^\/hosted-events\/[^/]+(\/settings)?$/.test(location.pathname);
 
   return (
@@ -46,6 +47,7 @@ export function AppRoutes() {
           <Route path="/events" element={<ExploreEventsPage />} />
           <Route path="/explore-events" element={<ExploreEventsPage />} />
           <Route path="/events/:id" element={<EventDetailsPage />} />
+          <Route path="/events/:id/seats" element={<ChooseSeatsPage />} />
           <Route
             path="/list-event"
             element={

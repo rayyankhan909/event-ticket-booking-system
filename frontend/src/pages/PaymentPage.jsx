@@ -16,6 +16,7 @@ export default function PaymentPage() {
   const txnParam = searchParams.get("txn");
   const eventIdParam = Number(searchParams.get("eventId"));
   const ticketsParam = Number(searchParams.get("tickets"));
+  const seatIdsParam = searchParams.get("seatIds");
 
   const [payment, setPayment] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -62,13 +63,30 @@ export default function PaymentPage() {
       return;
     }
 
-    if (!Number.isInteger(eventIdParam) || eventIdParam < 1 || !Number.isInteger(ticketsParam) || ticketsParam < 1) {
+    const parsedSeatIds = seatIdsParam
+      ? seatIdsParam
+          .split(",")
+          .map((s) => Number(s.trim()))
+          .filter((n) => Number.isInteger(n) && n > 0)
+      : [];
+
+    const hasValidAssigned =
+      Number.isInteger(eventIdParam) && eventIdParam >= 1 && parsedSeatIds.length > 0;
+    const hasValidGeneral =
+      Number.isInteger(eventIdParam) &&
+      eventIdParam >= 1 &&
+      Number.isInteger(ticketsParam) &&
+      ticketsParam >= 1;
+
+    if (!hasValidAssigned && !hasValidGeneral) {
       setLoading(false);
-      setLoadError("Invalid ticket checkout request. Please select an event and ticket quantity first.");
+      setLoadError("Invalid ticket checkout request. Please select an event and tickets/seats first.");
       return;
     }
 
-    const requestKey = `${eventIdParam}:${ticketsParam}`;
+    const requestKey = hasValidAssigned
+      ? `${eventIdParam}:seats:${parsedSeatIds.join(",")}`
+      : `${eventIdParam}:${ticketsParam}`;
     if (initiatedKeyRef.current === requestKey) {
       return;
     }
@@ -77,7 +95,9 @@ export default function PaymentPage() {
     setLoading(true);
     setLoadError("");
     try {
-      const created = await paymentsApi.initiateDemo(eventIdParam, ticketsParam);
+      const created = hasValidAssigned
+        ? await paymentsApi.initiateDemo(eventIdParam, { seatIds: parsedSeatIds })
+        : await paymentsApi.initiateDemo(eventIdParam, ticketsParam);
       loadedTxnRef.current = created.transaction_id;
       setPayment(created);
       navigate(`/payment?txn=${created.transaction_id}`, { replace: true });
@@ -87,7 +107,7 @@ export default function PaymentPage() {
     } finally {
       setLoading(false);
     }
-  }, [txnParam, eventIdParam, ticketsParam, navigate]);
+  }, [txnParam, eventIdParam, ticketsParam, seatIdsParam, navigate]);
 
   useEffect(() => {
     loadOrInitiateSession();

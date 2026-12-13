@@ -7,6 +7,7 @@ import StatusBanner from "../components/StatusBanner";
 import EventSettingsForm from "../components/analytics/EventSettingsForm";
 import HostSidebar from "../components/analytics/HostSidebar";
 import UserAvatar from "../components/profile/UserAvatar";
+import SeatAvailabilityWidget from "../components/seats/SeatAvailabilityWidget";
 import { useAuth } from "../context/AuthContext";
 import { getCategoryTheme } from "../utils/eventMedia";
 import {
@@ -610,6 +611,14 @@ export default function HostedEventDetailPage({ initialSection = "dashboard" }) 
                 </div>
               )}
 
+              {event.seat_availability && (
+                <div className="grid gap-5 lg:grid-cols-12">
+                  <div className="lg:col-span-4">
+                    <SeatAvailabilityWidget availability={event.seat_availability} />
+                  </div>
+                </div>
+              )}
+
               {/* Bottom Row: Recent Ticket Bookings Table + Schedule & Activity */}
               <div className="grid gap-5 lg:grid-cols-12">
                 <section
@@ -663,7 +672,14 @@ export default function HostedEventDetailPage({ initialSection = "dashboard" }) 
                                 {formatEventDate(booking.booked_at)}
                               </td>
                               <td className="py-3 pr-4 font-semibold text-slate-800">
-                                {booking.ticket_count}
+                                <p>{booking.ticket_count}</p>
+                                {Array.isArray(booking.seats) && booking.seats.length > 0 && (
+                                  <p className="mt-0.5 text-[11px] font-medium text-violet-700">
+                                    {booking.seats
+                                      .map((s) => `${s.section_name}: Row ${s.row_label}, Seat ${s.seat_number}`)
+                                      .join("; ")}
+                                  </p>
+                                )}
                               </td>
                               <td className="py-3 pr-4 font-bold text-slate-900">
                                 {formatINR(booking.total_amount)}

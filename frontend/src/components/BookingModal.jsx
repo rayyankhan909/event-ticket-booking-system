@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { formatEventDate, formatINR } from "../utils/formatters";
 import StatusBanner from "./StatusBanner";
@@ -9,7 +9,14 @@ export default function BookingModal({ event, onClose }) {
   const [error, setError] = useState("");
   const submitLockRef = useRef(false);
 
-  if (!event) return null;
+  useEffect(() => {
+    if (event?.seating_type === "assigned") {
+      if (onClose) onClose();
+      navigate(`/events/${event.id}/seats`, { replace: true });
+    }
+  }, [event, onClose, navigate]);
+
+  if (!event || event.seating_type === "assigned") return null;
 
   const parsedTickets = Number(ticketsInput);
   const validQuantity =

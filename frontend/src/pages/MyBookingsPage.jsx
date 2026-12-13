@@ -376,6 +376,17 @@ export default function MyBookingsPage() {
                             <p className="mt-0.5 text-[11px] text-slate-500">
                               Booked on {formatShortDate(booking.booked_at)}
                             </p>
+                            {Array.isArray(booking.seats) && booking.seats.length > 0 && (
+                              <p className="mt-1.5 text-xs font-semibold text-violet-800">
+                                Seats:{" "}
+                                {booking.seats
+                                  .map(
+                                    (s) =>
+                                      `${s.section_name} • Row ${s.row_label}, Seat ${s.seat_number}`
+                                  )
+                                  .join(" | ")}
+                              </p>
+                            )}
                           </div>
                         </div>
 

@@ -82,6 +82,10 @@ export default function EventDetailsPage() {
   }, [loading, event, isAuthenticated, location.state, location.pathname, navigate]);
 
   const handleBookTickets = () => {
+    if (event?.seating_type === "assigned") {
+      navigate(`/events/${id}/seats`);
+      return;
+    }
     if (!isAuthenticated) {
       navigate("/login", {
         state: { redirectTo: `/events/${id}`, openBooking: true },
@@ -222,7 +226,7 @@ export default function EventDetailsPage() {
     availabilityClass = "bg-amber-50 text-amber-800 border-amber-200";
   }
 
-  let bookLabel = "Book Tickets";
+  let bookLabel = event?.seating_type === "assigned" ? "Choose Seats" : "Book Tickets";
   if (started) bookLabel = "Event Started";
   else if (soldOut) bookLabel = "Sold Out";
 

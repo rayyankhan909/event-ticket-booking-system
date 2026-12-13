@@ -5,6 +5,7 @@ import { eventsApi } from "../api/eventsApi";
 import StatusBanner from "../components/StatusBanner";
 import HomeFooter from "../components/homepage/HomeFooter";
 import HomeHeader from "../components/homepage/HomeHeader";
+import SeatingConfigBuilder, { validateSeatingSections } from "../components/seats/SeatingConfigBuilder";
 import { useAuth } from "../context/AuthContext";
 import { getCategoryTheme, VENUE_DEFAULT_IMAGE } from "../utils/eventMedia";
 import { formatINR, formatShortDate } from "../utils/formatters";
@@ -72,6 +73,16 @@ export default function ListEventPage() {
   const [pinCode, setPinCode] = useState("");
 
   const [tiers, setTiers] = useState([{ name: "General Access", price: "", quantity: "" }]);
+  const [seatingType, setSeatingType] = useState("general_admission");
+  const [seatingSections, setSeatingSections] = useState([
+    {
+      name: "VIP Section",
+      category: "vip",
+      rowsText: "A, B",
+      seats_per_row: "10",
+      price: "2999",
+    },
+  ]);
 
   const [organizerName, setOrganizerName] = useState(() => user?.full_name || "");
   const [contactEmail, setContactEmail] = useState(() => user?.email || "");
@@ -126,11 +137,12 @@ export default function ListEventPage() {
   const previewBanner = bannerImage.trim() || selectedCategoryObj.image || getCategoryTheme(selectedCategoryObj.apiCategory).image;
 
   const startingPrice = useMemo(() => {
-    const numericPrices = tiers
-      .map((tier) => Number(tier.price))
+    const source = seatingType === "assigned" ? seatingSections : tiers;
+    const numericPrices = source
+      .map((item) => Number(item.price))
       .filter((num) => !Number.isNaN(num) && num >= 0);
     return numericPrices.length > 0 ? Math.min(...numericPrices) : 2999;
-  }, [tiers]);
+  }, [seatingType, seatingSections, tiers]);
 
   const previewDateText = useMemo(() => {
     if (!startDate) return "28 - 30 Dec 2026";
@@ -254,37 +266,51 @@ export default function ListEventPage() {
       endIso = endDateObj.toISOString();
     }
 
-    const parsedTiers = [];
-    for (const tier of tiers) {
-      const tName = tier.name.trim();
-      const tPrice = Number(tier.price);
-      const tQty = Number(tier.quantity);
-      if (!tName) {
-        setError("Every ticket tier must have a Ticket Type name.");
+    let parsedTiers = [];
+    let totalQuantity = 0;
+    let minPrice = 0;
+    let validatedSections = null;
+
+    if (seatingType === "assigned") {
+      const checked = validateSeatingSections(seatingSections);
+      if (checked.error) {
+        setError(checked.error);
         return;
       }
-      if (tier.price === "" || Number.isNaN(tPrice) || tPrice < 0) {
-        setError("Ticket tier price must be 0 or greater.");
-        return;
+      totalQuantity = checked.totalCapacity;
+      minPrice = checked.lowestPrice;
+      validatedSections = checked.serialized;
+    } else {
+      for (const tier of tiers) {
+        const tName = tier.name.trim();
+        const tPrice = Number(tier.price);
+        const tQty = Number(tier.quantity);
+        if (!tName) {
+          setError("Every ticket tier must have a Ticket Type name.");
+          return;
+        }
+        if (tier.price === "" || Number.isNaN(tPrice) || tPrice < 0) {
+          setError("Ticket tier price must be 0 or greater.");
+          return;
+        }
+        if (!Number.isInteger(tQty) || tQty < 1) {
+          setError("Ticket tier quantity must be a whole number of at least 1 seat.");
+          return;
+        }
+        parsedTiers.push({
+          name: tName,
+          price: tPrice.toFixed(2),
+          quantity: tQty,
+        });
       }
-      if (!Number.isInteger(tQty) || tQty < 1) {
-        setError("Ticket tier quantity must be a whole number of at least 1 seat.");
-        return;
-      }
-      parsedTiers.push({
-        name: tName,
-        price: tPrice.toFixed(2),
-        quantity: tQty,
-      });
+      totalQuantity = parsedTiers.reduce((acc, tier) => acc + tier.quantity, 0);
+      minPrice = Math.min(...parsedTiers.map((tier) => Number(tier.price)));
     }
 
     if (!agreedTerms) {
       setError("Please agree to OnShow Host Terms & Conditions before publishing.");
       return;
     }
-
-    const totalQuantity = parsedTiers.reduce((acc, tier) => acc + tier.quantity, 0);
-    const minPrice = Math.min(...parsedTiers.map((tier) => Number(tier.price)));
 
     const payload = {
       event_code: trimmedCode,
@@ -307,7 +333,9 @@ export default function ListEventPage() {
       contact_email: contactEmail.trim() || null,
       contact_phone: contactPhone.trim() || null,
       cancellation_policy: cancellationPolicy || null,
-      ticket_tiers: parsedTiers,
+      ticket_tiers: seatingType === "assigned" ? null : parsedTiers,
+      seating_type: seatingType,
+      seating_sections: validatedSections,
     };
 
     setSubmitting(true);
@@ -834,77 +862,90 @@ export default function ListEventPage() {
             >
               <h2 className="text-base font-bold text-slate-900">Step 3: Tickets &amp; Pricing</h2>
 
-              <div className="mt-4 overflow-x-auto rounded-xl border border-slate-200">
-                <table className="w-full text-left text-xs">
-                  <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-600">
-                    <tr>
-                      <th className="px-3 py-2.5">Ticket Type</th>
-                      <th className="px-3 py-2.5">Price (₹)</th>
-                      <th className="px-3 py-2.5">Quantity</th>
-                      <th className="px-3 py-2.5 text-right">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {tiers.map((tier, idx) => (
-                      <tr key={idx}>
-                        <td className="px-3 py-2">
-                          <input
-                            type="text"
-                            aria-label="Tier Name"
-                            value={tier.name}
-                            onChange={(e) => handleTierChange(idx, "name", e.target.value)}
-                            placeholder="General Access"
-                            className="w-full rounded-md border border-slate-200 px-2.5 py-1.5 text-xs text-slate-900 focus:border-violet-600 focus:outline-none"
-                          />
-                        </td>
-                        <td className="px-3 py-2">
-                          <input
-                            type="number"
-                            aria-label="Tier Price"
-                            min="0"
-                            step="0.01"
-                            value={tier.price}
-                            onChange={(e) => handleTierChange(idx, "price", e.target.value)}
-                            placeholder="2999"
-                            className="w-full rounded-md border border-slate-200 px-2.5 py-1.5 text-xs text-slate-900 focus:border-violet-600 focus:outline-none"
-                          />
-                        </td>
-                        <td className="px-3 py-2">
-                          <input
-                            type="number"
-                            aria-label="Tier Quantity"
-                            min="1"
-                            step="1"
-                            value={tier.quantity}
-                            onChange={(e) => handleTierChange(idx, "quantity", e.target.value)}
-                            placeholder="100"
-                            className="w-full rounded-md border border-slate-200 px-2.5 py-1.5 text-xs text-slate-900 focus:border-violet-600 focus:outline-none"
-                          />
-                        </td>
-                        <td className="px-3 py-2 text-right">
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveTier(idx)}
-                            disabled={tiers.length === 1}
-                            aria-label="Remove tier"
-                            className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-rose-600 disabled:opacity-30"
-                          >
-                            &#128465;
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+              <div className="mt-4">
+                <SeatingConfigBuilder
+                  seatingType={seatingType}
+                  onSeatingTypeChange={setSeatingType}
+                  sections={seatingSections}
+                  onSectionsChange={setSeatingSections}
+                />
               </div>
 
-              <button
-                type="button"
-                onClick={handleAddTier}
-                className="mt-3 rounded-lg border border-violet-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-violet-700 hover:bg-violet-50"
-              >
-                + Add Ticket Category / Tier
-              </button>
+              {seatingType === "general_admission" && (
+                <>
+                  <div className="mt-4 overflow-x-auto rounded-xl border border-slate-200">
+                    <table className="w-full text-left text-xs">
+                      <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-600">
+                        <tr>
+                          <th className="px-3 py-2.5">Ticket Type</th>
+                          <th className="px-3 py-2.5">Price (₹)</th>
+                          <th className="px-3 py-2.5">Quantity</th>
+                          <th className="px-3 py-2.5 text-right">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {tiers.map((tier, idx) => (
+                          <tr key={idx}>
+                            <td className="px-3 py-2">
+                              <input
+                                type="text"
+                                aria-label="Tier Name"
+                                value={tier.name}
+                                onChange={(e) => handleTierChange(idx, "name", e.target.value)}
+                                placeholder="General Access"
+                                className="w-full rounded-md border border-slate-200 px-2.5 py-1.5 text-xs text-slate-900 focus:border-violet-600 focus:outline-none"
+                              />
+                            </td>
+                            <td className="px-3 py-2">
+                              <input
+                                type="number"
+                                aria-label="Tier Price"
+                                min="0"
+                                step="0.01"
+                                value={tier.price}
+                                onChange={(e) => handleTierChange(idx, "price", e.target.value)}
+                                placeholder="2999"
+                                className="w-full rounded-md border border-slate-200 px-2.5 py-1.5 text-xs text-slate-900 focus:border-violet-600 focus:outline-none"
+                              />
+                            </td>
+                            <td className="px-3 py-2">
+                              <input
+                                type="number"
+                                aria-label="Tier Quantity"
+                                min="1"
+                                step="1"
+                                value={tier.quantity}
+                                onChange={(e) => handleTierChange(idx, "quantity", e.target.value)}
+                                placeholder="100"
+                                className="w-full rounded-md border border-slate-200 px-2.5 py-1.5 text-xs text-slate-900 focus:border-violet-600 focus:outline-none"
+                              />
+                            </td>
+                            <td className="px-3 py-2 text-right">
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveTier(idx)}
+                                disabled={tiers.length === 1}
+                                aria-label="Remove tier"
+                                className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-rose-600 disabled:opacity-30"
+                              >
+                                &#128465;
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleAddTier}
+                    className="mt-3 rounded-lg border border-violet-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-violet-700 hover:bg-violet-50"
+                  >
+                    + Add Ticket Category / Tier
+                  </button>
+                </>
+              )}
             </section>
 
             {/* Step 4: Organizer Details & Terms */}

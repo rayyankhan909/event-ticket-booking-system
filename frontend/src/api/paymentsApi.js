@@ -1,11 +1,12 @@
 import axiosClient from "./axiosClient";
 
 export const paymentsApi = {
-  initiateDemo: async (eventId, tickets) => {
-    const { data } = await axiosClient.post("/api/payments/demo/initiate", {
-      event_id: eventId,
-      tickets,
-    });
+  initiateDemo: async (eventId, ticketsOrOptions) => {
+    const payload =
+      typeof ticketsOrOptions === "object" && ticketsOrOptions !== null
+        ? { event_id: eventId, seat_ids: ticketsOrOptions.seatIds }
+        : { event_id: eventId, tickets: ticketsOrOptions };
+    const { data } = await axiosClient.post("/api/payments/demo/initiate", payload);
     return data;
   },
   getDemo: async (transactionId) => {
