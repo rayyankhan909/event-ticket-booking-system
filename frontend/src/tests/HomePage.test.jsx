@@ -260,10 +260,10 @@ describe("OnShow Homepage", () => {
     await user.click(screen.getByRole("button", { name: /download mobile app/i }));
     expect(scrollToSpy).toHaveBeenCalled();
 
-    // Cross-page navigation from /events via Navbar
+    // Cross-page navigation from /events via OnShow header
     scrollToSpy.mockClear();
     await user.click(screen.getAllByRole("link", { name: /see all/i })[0]);
-    expect(await screen.findByRole("heading", { name: /upcoming events/i })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: /explore events in new delhi/i })).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /^calendar$/i }));
     expect(await screen.findByRole("heading", { name: /live the moments/i })).toBeInTheDocument();

@@ -5,7 +5,7 @@ import { AuthProvider } from "./context/AuthContext";
 import AccountPage from "./pages/AccountPage";
 import AdminDashboardPage from "./pages/AdminDashboardPage";
 import EventDetailsPage from "./pages/EventDetailsPage";
-import EventsPage from "./pages/EventsPage";
+import ExploreEventsPage from "./pages/ExploreEventsPage";
 import HomePage from "./pages/HomePage";
 import HostedEventDetailPage from "./pages/HostedEventDetailPage";
 import HostedEventsPage from "./pages/HostedEventsPage";
@@ -21,6 +21,8 @@ export function AppRoutes() {
       "/",
       "/login",
       "/register",
+      "/events",
+      "/explore-events",
       "/account",
       "/list-event",
       "/host-event",
@@ -39,7 +41,8 @@ export function AppRoutes() {
           <Route path="/" element={<HomePage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
-          <Route path="/events" element={<EventsPage />} />
+          <Route path="/events" element={<ExploreEventsPage />} />
+          <Route path="/explore-events" element={<ExploreEventsPage />} />
           <Route path="/events/:id" element={<EventDetailsPage />} />
           <Route
             path="/list-event"
