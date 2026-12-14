@@ -125,6 +125,9 @@ OnShow supports three user journeys end-to-end across a single platform:
 
 ## System Architecture & Database Design
 
+<img width="871" height="440" alt="image" src="https://github.com/user-attachments/assets/2cea6334-7cf6-4fe1-a3e7-f6f9cb935247" />
+
+
 OnShow follows a three-layer **Modular Monolith** architecture (see [docs/design.md](docs/design.md) and [docs/architecture-decisions.md](docs/architecture-decisions.md)):
 
 1. **Presentation Layer (`frontend/`):** Responsive React SPA with route guards (`ProtectedRoute`), `AuthContext`, modular UI components (`homepage/`, `explore/`, `seats/`, `payment/`, `analytics/`, `profile/`, `auth/`), and Axios interceptors.
