@@ -75,7 +75,15 @@ OnShow supports three user journeys end-to-end across a single platform:
 </p>
 
 <p align="center">
-  <img width="959" alt="OnShow Application Screenshot 3" src="https://github.com/user-attachments/assets/09e74a69-7f2a-4b29-9976-9e56d827508a" />
+  <img width="959" height="485" alt="image" src="https://github.com/user-attachments/assets/a5e7eb91-5981-46d6-b507-e55643501194" />
+</p>
+
+<p align="center" >
+  <img width="959" height="438" alt="image" src="https://github.com/user-attachments/assets/f24087c6-de34-40c0-b235-437da5d7c5f2" />
+</p>
+
+<p align="center" >
+  <img width="957" height="474" alt="image" src="https://github.com/user-attachments/assets/4852cd87-d1f8-43b8-a25a-f34b584904c2" />
 </p>
 
 <p align="center">
