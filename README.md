@@ -127,6 +127,9 @@ OnShow supports three user journeys end-to-end across a single platform:
 
 <img width="871" height="440" alt="image" src="https://github.com/user-attachments/assets/2cea6334-7cf6-4fe1-a3e7-f6f9cb935247" />
 
+<img width="2520" height="1426" alt="onshow-high-level-architecture" src="https://github.com/user-attachments/assets/f6cec969-e966-4c89-9d72-0beee7e542b8" />
+
+
 
 OnShow follows a three-layer **Modular Monolith** architecture (see [docs/design.md](docs/design.md) and [docs/architecture-decisions.md](docs/architecture-decisions.md)):
 
