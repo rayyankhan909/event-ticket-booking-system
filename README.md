@@ -15,7 +15,7 @@ OnShow is a full-stack Event Ticket Booking System built for the **Incubyte Soft
 - [Key Features](#key-features)
 - [Screenshots](#screenshots)
 - [Technology Stack & Live Infrastructure](#technology-stack--live-infrastructure)
-- [System Architecture & Database Design](#system-architecture--database-design)
+- [System Design & Engineering Decisions](#system-design--engineering-decisions)
 - [API Endpoints Overview](#api-endpoints-overview)
 - [Local Setup & Installation](#local-setup--installation)
 - [Running Tests & Verified Results](#running-tests--verified-results)
@@ -123,30 +123,93 @@ OnShow supports three user journeys end-to-end across a single platform:
 
 ---
 
-## System Architecture & Database Design
+## System Design & Engineering Decisions
 
-<img width="871" height="440" alt="image" src="https://github.com/user-attachments/assets/2cea6334-7cf6-4fe1-a3e7-f6f9cb935247" />
+This section summarizes how I designed OnShow from the assessment requirements, evaluated trade-offs, built the current system, and planned for future growth. For full architecture specifications and decision records, see [docs/design.md](docs/design.md) and [docs/architecture-decisions.md](docs/architecture-decisions.md).
 
-<img width="2520" height="1426" alt="onshow-high-level-architecture" src="https://github.com/user-attachments/assets/f6cec969-e966-4c89-9d72-0beee7e542b8" />
+### A. Design Thinking & Requirements
 
+When I started designing OnShow, I broke the problem down into core **functional workflows** (guest discovery, seat selection, ticket booking, cancellation, user event hosting, and admin management) alongside **non-functional requirements**: booking consistency under concurrency, role-based security, maintainability, availability, and room to scale later.
 
+The most critical correctness risk in a ticket booking app is concurrent demand for the last remaining seats. Rather than building complex distributed infrastructure for traffic the project does not yet have, I designed the architecture to protect data integrity and keep module boundaries clean first, while avoiding choices (such as server-local login sessions) that would make future scaling harder.
 
-OnShow follows a three-layer **Modular Monolith** architecture (see [docs/design.md](docs/design.md) and [docs/architecture-decisions.md](docs/architecture-decisions.md)):
+---
 
-1. **Presentation Layer (`frontend/`):** Responsive React SPA with route guards (`ProtectedRoute`), `AuthContext`, modular UI components (`homepage/`, `explore/`, `seats/`, `payment/`, `analytics/`, `profile/`, `auth/`), and Axios interceptors.
-2. **Application Layer (`backend/app/`):** FastAPI routers (`auth`, `events`, `seats`, `bookings`, `payments`, `admin`), Pydantic validation schemas, service-layer business rules, and centralized domain exception handling.
-3. **Data Layer (PostgreSQL + Alembic):**
-   - `users`: User credentials (Argon2 hashes), `role` (`USER`/`ADMIN`), and `last_login_at` for first-time vs. returning greetings.
-   - `events`: Event metadata, case-insensitive unique `event_code`, pricing, `total_seats`, `available_seats`, `seating_type`, `seating_sections`, optional `ticket_tiers`, `banner_image`, and `created_by_user_id`.
-   - `event_seats`: Per-seat inventory for assigned-seating events (`AVAILABLE`, `RESERVED`, `BOOKED`), temporary `reserved_until` timestamps, and `booking_id`.
-   - `bookings`: Immutable `booking_reference` (`ON...`), `ticket_count`, `price_per_ticket` snapshot, `total_amount`, `status` (`CONFIRMED`/`CANCELLED`), and timestamps.
-   - `booking_seats`: Line-item snapshot mapping booked seats (`section_name`, `row_label`, `seat_number`, `price_at_booking`) to bookings.
-   - `demo_payments`: Simulated checkout transactions with `idempotency_key` protection against double-submission.
+### B. Architecture & Technology Selection
 
-### Concurrency & Consistency Safeguards
-- Bookings and seat reservations run inside PostgreSQL transactions using row-level locking (`SELECT ... FOR UPDATE`), preventing race conditions and overselling under concurrent requests.
-- Ticket price snapshots preserve historical booking totals even if an event's price is later updated.
-- Database `CHECK` constraints (`available_seats >= 0`, `ticket_count >= 1`, non-negative prices/totals) act as final invariants, and deleting events with existing bookings is blocked (`ON DELETE RESTRICT` + explicit API conflict error).
+I organized the application around a **three-layer Modular Monolith** so each business domain (`auth`, `events`, `seats`, `bookings`, `payments`, `admin`) separates HTTP **Routers**, Pydantic **Schemas**, business-rule **Services**, and SQLAlchemy **Models** inside one deployable backend:
+
+- **React 18 + Vite + Tailwind CSS:** Chosen for a responsive Single Page Application with shared customer/host/admin components, client-side route guards, and fast local builds via Vite.
+- **FastAPI + Pydantic v2:** Chosen because OnShow is a focused REST API; FastAPI gives strict request/response validation, clean dependency injection (`get_db`, `get_current_user`, `require_admin`), and built-in Swagger docs (`/docs`).
+- **PostgreSQL + SQLAlchemy 2.0 + Alembic:** Chosen for relational integrity, exact `NUMERIC` precision for ticket pricing, schema versioning via Alembic migrations, and row-level locking.
+- **JWT (`PyJWT`) + Argon2 (`pwdlib`):** Chosen for stateless token authentication across the decoupled frontend/backend and memory-hard password hashing.
+
+#### Key Alternatives & Trade-offs Considered
+
+- **Modular Monolith vs. Microservices:** Microservices allow independent deployment and scaling per service, but introduce network hops, distributed transaction complexity, and extra deployment overhead. Because ticket booking updates events, seats, and bookings in one atomic flow, a **Modular Monolith** keeps transactions simple while preserving clean service boundaries if a module (like search) ever needs extraction later.
+- **PostgreSQL vs. MongoDB (NoSQL):** MongoDB fits flexible, loosely related documents well, whereas OnShow relies on strict relationships (`users`, `events`, `event_seats`, `bookings`, `booking_seats`, `demo_payments`) and multi-table atomic updates. **PostgreSQL** enforces foreign keys, `CHECK` constraints, and ACID transactions directly at the storage layer.
+- **Database Transactions & Row-Level Locking vs. Application-Level Checks:** Checking seat availability in Python memory or reading-then-updating in separate queries fails under concurrent requests or multiple backend workers. Using **PostgreSQL transactions with `SELECT ... FOR UPDATE`** ensures concurrent requests for the same event wait sequentially while bookings for different events proceed in parallel. The trade-off is brief row contention on a single ultra-popular event, which is acceptable at OnShow's scope as long as transactions remain short.
+
+---
+
+### C. Current Architecture & Implementation
+
+<p align="center">
+  <img width="871" height="440" alt="OnShow Current Implemented Architecture" src="https://github.com/user-attachments/assets/2cea6334-7cf6-4fe1-a3e7-f6f9cb935247" />
+</p>
+
+*Figure 1 — Current Implemented & Deployed Architecture (Vercel + Render + Neon PostgreSQL).*
+
+#### Live Deployment & Request Flow
+1. **React Frontend (Vercel):** Serves the SPA statically over HTTPS, uses [vercel.json](frontend/vercel.json) rewrites for deep links (`/events/:id`, `/account`), and sends JSON/multipart requests via Axios to the backend (`VITE_API_BASE_URL`).
+2. **FastAPI Backend (Render):** Runs a stateless REST API (`uvicorn app.main:app` via [render.yaml](render.yaml)), validates inputs via Pydantic, verifies JWT tokens and `USER`/`ADMIN` permissions in dependencies, and routes business logic through the service layer.
+3. **PostgreSQL Database (Neon):** Acts as the single source of truth across 6 application tables (`users`, `events`, `event_seats`, `bookings`, `booking_seats`, `demo_payments`) plus `alembic_version`, connected with `pool_pre_ping=True` to handle idle connection resets cleanly.
+
+#### Verified Engineering Safeguards in Code
+- **Atomic Transactions & Row-Level Locking:** `create_booking`, `cancel_booking`, and seat hold operations lock target `Event` and `EventSeat` rows using `.with_for_update()` before modifying inventory (`backend/app/services/booking_service.py`, `backend/app/services/seat_service.py`).
+- **Price Snapshots:** `bookings.price_per_ticket`, `bookings.total_amount`, and `booking_seats.price_at_booking` store exact `Decimal` amounts at purchase time so later event price updates never change historical receipts.
+- **Database Constraints:** `CHECK` constraints (`available_seats >= 0`, `ticket_count >= 1`, non-negative prices/totals), case-insensitive unique `event_code` indexes, and `ON DELETE RESTRICT` foreign keys prevent negative inventory or orphaned booking records.
+- **Security & Ownership Checks:** Passwords use Argon2 hashes; public signup always forces the `USER` role; and hosted-event analytics, edits, deletions, ticket downloads, and cancellations verify ownership on the backend (`created_by_user_id` / `user_id`) rather than trusting client IDs.
+
+---
+
+### D. Future Scalability & Infrastructure Planning
+
+<p align="center">
+  <img width="2520" height="1426" alt="OnShow Planned Future Scalability Architecture" src="https://github.com/user-attachments/assets/f6cec969-e966-4c89-9d72-0beee7e542b8" />
+</p>
+
+*Figure 2 — **Planned / Future Architecture (Not Currently Implemented):** Supporting infrastructure designed for higher concurrent load and production reliability.*
+
+As traffic grows beyond a single backend instance and free-tier hosting, the diagram above outlines the supporting components I would introduce incrementally as measured bottlenecks appear:
+
+- **Load Balancing & Horizontal Scaling (Multiple FastAPI Instances):** Distributes incoming API requests across multiple stateless FastAPI containers, solving single-instance CPU/memory saturation and removing the single backend point of failure.
+- **Database Read Replicas:** Absorbs read-heavy catalog browsing and search queries so read traffic does not slow down checkout writes. **The PostgreSQL primary database still handles all writes, seat holds, and booking locks**—bookings must never rely on eventually consistent replicas.
+- **Redis Caching:** Caches frequently read event listings and details (with short TTL and post-commit invalidation) to cut repeated database queries, while remaining strictly an optimization layer rather than the source of truth for seat counts.
+- **Shared Object Storage:** Replaces container-local banner storage (`backend/uploads/events/`) with cloud object storage so user-uploaded event images persist across deploys and stay accessible across all backend instances.
+- **Automated Backups & Disaster Recovery:** Combines scheduled full backups and WAL point-in-time recovery stored outside the primary DB host, solving accidental data deletion or storage loss (which replicas alone would also copy).
+- **Monitoring & Health Checks:** Tracks request latency, error rates, DB connection pools, and slow queries (`EXPLAIN ANALYZE`), while allowing load balancers to stop routing traffic when `/api/health` reports a failure.
+
+---
+
+### E. Research & Decision-Making
+
+My architectural choices were grounded directly in the project's assessment requirements and engineering trade-offs documented in [docs/design.md](docs/design.md) and [docs/architecture-decisions.md](docs/architecture-decisions.md):
+
+- Consulted official documentation for **FastAPI**, **SQLAlchemy 2.0**, **PostgreSQL**, **Alembic**, **React**, and **Neon** when implementing row locking, Pydantic validation, schema migrations, and connection handling (`pool_pre_ping=True`).
+- Compared competing designs (Monolith vs. Microservices, Relational vs. NoSQL, Pessimistic Locking vs. Non-locked checks) against actual booking invariants rather than assuming one pattern fits every project.
+- Validated key risks using automated **Red-Green-Refactor TDD** tests—including a 10-thread concurrent booking test against PostgreSQL in `backend/tests/test_bookings.py` confirming zero overselling under contention.
+
+---
+
+### F. Future Improvements
+
+The following improvements are **not yet implemented** and represent realistic next steps after this assessment:
+
+- Integrating a real payment gateway (replacing simulated checkout with signed webhook verification and asynchronous payment reconciliation).
+- Adding refresh tokens / token revocation lists and endpoint rate limiting on login, registration, and booking routes.
+- Introducing soft-delete / event cancellation workflows for hosts/admins when bookings already exist (instead of blocking deletion via `409 Conflict`).
+- Running scheduled background cleanup for expired seat reservations alongside CI/CD pipelines (`GitHub Actions`) and load/stress testing.
 
 ---
 
