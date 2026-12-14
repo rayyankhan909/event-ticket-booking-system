@@ -137,20 +137,27 @@ All automated checks pass on the latest build—see [docs/test-report.md](docs/t
 
 ## Screenshots
 
-*(Pending manual capture from live browser session: add screenshots of Home, Events Search/Booking, My Bookings, and Admin Dashboard under `docs/screenshots/` and embed them here.)*
+
 <img width="956" height="538" alt="Screenshot 2026-12-14 120153" src="https://github.com/user-attachments/assets/b712c06f-0041-45b3-b6f0-9e04916fadbe" />
+
 
 <img width="959" height="440" alt="Screenshot 2026-12-14 120319" src="https://github.com/user-attachments/assets/fb82505b-e91d-4ac8-87cf-c8a960d1174d" />
 
+
 <img width="959" height="437" alt="Screenshot 2026-12-14 120355" src="https://github.com/user-attachments/assets/09e74a69-7f2a-4b29-9976-9e56d827508a" />
+
 
 <img width="956" height="473" alt="Screenshot 2026-12-14 120607" src="https://github.com/user-attachments/assets/d4386c85-a077-48c3-8f61-830b5476f01e" />
 
+
 <img width="957" height="438" alt="Screenshot 2026-12-14 115947" src="https://github.com/user-attachments/assets/a94a7bd0-1c4e-40a2-a14a-bf354542af22" />
+
 
 <img width="958" height="539" alt="Screenshot 2026-12-14 120634" src="https://github.com/user-attachments/assets/fe54f3ca-a5f4-4f23-a5dd-9b3749b9a329" />
 
+
 <img width="957" height="441" alt="Screenshot 2026-12-14 120458" src="https://github.com/user-attachments/assets/89444840-a6fb-42a3-b2e6-2cdf67d31460" />
+
 
 <img width="958" height="536" alt="Screenshot 2026-12-14 120539" src="https://github.com/user-attachments/assets/3abdd497-d33a-49b8-b253-db837c289896" />
 
